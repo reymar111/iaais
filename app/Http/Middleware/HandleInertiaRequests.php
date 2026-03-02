@@ -42,6 +42,19 @@ class HandleInertiaRequests extends Middleware
                 'user' => $request->user(),
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
+            'flash' => [
+                'success' => fn () => session('success'),
+                'error'   => fn () => session('error'),
+            ],
+            'pendingReviewCount' => function () use ($request): int {
+                $user = $request->user();
+                if ($user && $user->role === \App\Enums\UserRole::ProgramChair) {
+                    return \App\Models\Document::where('current_handler_id', $user->id)
+                        ->where('status', \App\Enums\DocumentStatus::Submitted)
+                        ->count();
+                }
+                return 0;
+            },
         ];
     }
 }

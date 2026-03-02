@@ -1,0 +1,230 @@
+<?php
+
+namespace App\Services;
+
+use App\Enums\DocumentStatus;
+use App\Enums\UserRole;
+use App\Models\Document;
+use App\Models\DocumentWorkflow;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+
+class DocumentWorkflowService
+{
+    /**
+     * Faculty submits a draft document to the Program Chair.
+     */
+    public function submit(Document $document, User $user): void
+    {
+        if ($document->status !== DocumentStatus::Draft) {
+            throw new \RuntimeException('Only draft documents can be submitted.');
+        }
+
+        $chair = $this->requireProgramChair($document->department_id);
+
+        DB::transaction(function () use ($document, $user, $chair): void {
+            $this->applyTransition(
+                document: $document,
+                actor: $user,
+                action: 'submitted',
+                toStatus: DocumentStatus::Submitted,
+                handlerId: $chair->id,
+            );
+        });
+    }
+
+    /**
+     * Program Chair approves a submitted document.
+     */
+    public function approve(Document $document, User $user): void
+    {
+        if ($document->status !== DocumentStatus::Submitted) {
+            throw new \RuntimeException('Only submitted documents can be approved.');
+        }
+
+        DB::transaction(function () use ($document, $user): void {
+            $this->applyTransition(
+                document: $document,
+                actor: $user,
+                action: 'approved',
+                toStatus: DocumentStatus::ApprovedByChair,
+                handlerId: $user->id, // Chair retains ownership for the transmit step
+            );
+        });
+    }
+
+    /**
+     * Program Chair returns a submitted document to the Faculty with remarks.
+     */
+    public function returnByChair(Document $document, User $user, string $remarks): void
+    {
+        if ($document->status !== DocumentStatus::Submitted) {
+            throw new \RuntimeException('Only submitted documents can be returned by the Chair.');
+        }
+
+        DB::transaction(function () use ($document, $user, $remarks): void {
+            $this->applyTransition(
+                document: $document,
+                actor: $user,
+                action: 'return_by_chair',
+                toStatus: DocumentStatus::ReturnedByChair,
+                handlerId: $document->uploaded_by, // Returns to original faculty uploader
+                remarks: $remarks,
+            );
+        });
+    }
+
+    /**
+     * Program Chair transmits an approved document to the Dean.
+     */
+    public function transmit(Document $document, User $user): void
+    {
+        if ($document->status !== DocumentStatus::ApprovedByChair) {
+            throw new \RuntimeException('Only approved documents can be transmitted to the Dean.');
+        }
+
+        $dean = $this->requireDean();
+
+        DB::transaction(function () use ($document, $user, $dean): void {
+            $this->applyTransition(
+                document: $document,
+                actor: $user,
+                action: 'transmitted',
+                toStatus: DocumentStatus::Transmitted,
+                handlerId: $dean->id,
+            );
+        });
+    }
+
+    /**
+     * Dean accepts a transmitted document, finalizing it.
+     */
+    public function accept(Document $document, User $user): void
+    {
+        if ($document->status !== DocumentStatus::Transmitted) {
+            throw new \RuntimeException('Only transmitted documents can be accepted.');
+        }
+
+        DB::transaction(function () use ($document, $user): void {
+            $this->applyTransition(
+                document: $document,
+                actor: $user,
+                action: 'accepted',
+                toStatus: DocumentStatus::Accepted,
+                handlerId: null, // Finalized — no further handler needed
+            );
+        });
+    }
+
+    /**
+     * Dean returns a transmitted document to the Program Chair with remarks.
+     */
+    public function returnByDean(Document $document, User $user, string $remarks): void
+    {
+        if ($document->status !== DocumentStatus::Transmitted) {
+            throw new \RuntimeException('Only transmitted documents can be returned by the Dean.');
+        }
+
+        $chair = $this->requireProgramChair($document->department_id);
+
+        DB::transaction(function () use ($document, $user, $chair, $remarks): void {
+            $this->applyTransition(
+                document: $document,
+                actor: $user,
+                action: 'return_by_dean',
+                toStatus: DocumentStatus::ReturnedByDean,
+                handlerId: $chair->id, // Returns to Program Chair for review
+                remarks: $remarks,
+            );
+        });
+    }
+
+    /**
+     * Faculty resubmits a returned document back to the Program Chair.
+     */
+    public function resubmit(Document $document, User $user): void
+    {
+        $returnedStatuses = [
+            DocumentStatus::ReturnedByChair,
+            DocumentStatus::ReturnedByDean,
+        ];
+
+        if (! in_array($document->status, $returnedStatuses)) {
+            throw new \RuntimeException('Only returned documents can be resubmitted.');
+        }
+
+        $chair = $this->requireProgramChair($document->department_id);
+
+        DB::transaction(function () use ($document, $user, $chair): void {
+            $this->applyTransition(
+                document: $document,
+                actor: $user,
+                action: 'resubmitted',
+                toStatus: DocumentStatus::Submitted,
+                handlerId: $chair->id,
+            );
+        });
+    }
+
+    // ── Private helpers ────────────────────────────────────────────────────────
+
+    /**
+     * Apply a status transition: update the document and record the workflow entry.
+     */
+    private function applyTransition(
+        Document $document,
+        User $actor,
+        string $action,
+        DocumentStatus $toStatus,
+        int|null $handlerId,
+        ?string $remarks = null,
+    ): void {
+        $fromStatus = $document->status;
+
+        $document->status             = $toStatus;
+        $document->current_handler_id = $handlerId;
+        $document->save();
+
+        DocumentWorkflow::create([
+            'document_id' => $document->id,
+            'from_status' => $fromStatus,
+            'to_status'   => $toStatus,
+            'action'      => $action,
+            'acted_by'    => $actor->id,
+            'remarks'     => $remarks,
+        ]);
+    }
+
+    /**
+     * Find the active Program Chair for the given department, or throw.
+     */
+    private function requireProgramChair(int $departmentId): User
+    {
+        $chair = User::where('role', UserRole::ProgramChair)
+            ->where('department_id', $departmentId)
+            ->where('is_active', true)
+            ->first();
+
+        if (! $chair) {
+            throw new \RuntimeException('No active Program Chair found for this department.');
+        }
+
+        return $chair;
+    }
+
+    /**
+     * Find the active Dean, or throw.
+     */
+    private function requireDean(): User
+    {
+        $dean = User::where('role', UserRole::Dean)
+            ->where('is_active', true)
+            ->first();
+
+        if (! $dean) {
+            throw new \RuntimeException('No active Dean account found.');
+        }
+
+        return $dean;
+    }
+}

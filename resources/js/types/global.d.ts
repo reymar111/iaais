@@ -19,6 +19,8 @@ declare module '@inertiajs/core' {
             name: string;
             auth: Auth;
             sidebarOpen: boolean;
+            pendingReviewCount: number;
+            flash: { success: string | null; error: string | null };
             [key: string]: unknown;
         };
     }
