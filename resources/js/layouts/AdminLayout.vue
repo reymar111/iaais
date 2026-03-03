@@ -115,7 +115,7 @@ const navItems: NavItem[] = [
                     >
                         <div class="hidden text-right sm:grid">
                             <span class="truncate text-sm font-medium leading-tight">{{ user?.name }}</span>
-                            <span class="truncate text-xs text-muted-foreground">ACTIS / Admin</span>
+                            <span class="truncate text-xs text-muted-foreground">ACUTIS / Admin</span>
                         </div>
                         <UserInfo :user="user" />
                         <ChevronDown class="size-3.5 text-muted-foreground" />
