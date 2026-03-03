@@ -18,22 +18,22 @@ class UpdateUserRequest extends FormRequest
         $userId = $this->route('user')?->id;
 
         return [
-            'name'          => ['required', 'string', 'max:255'],
-            'email'         => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($userId)],
-            'role'          => ['required', Rule::enum(UserRole::class)],
-            'department_id' => [
-                Rule::requiredIf(fn () => $this->input('role') !== UserRole::Admin->value),
+            'name'       => ['required', 'string', 'max:255'],
+            'email'      => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($userId)],
+            'role'       => ['required', Rule::enum(UserRole::class)],
+            'program_id' => [
+                Rule::requiredIf(fn () => ! in_array($this->input('role'), [UserRole::Admin->value, UserRole::Dean->value], true)),
                 'nullable',
-                'exists:departments,id',
+                'exists:programs,id',
             ],
-            'is_active'     => ['sometimes', 'boolean'],
+            'is_active'  => ['sometimes', 'boolean'],
         ];
     }
 
     public function messages(): array
     {
         return [
-            'department_id.required' => 'A department is required for this role.',
+            'program_id.required' => 'A program is required for this role.',
         ];
     }
 }

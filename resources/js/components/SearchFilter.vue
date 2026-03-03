@@ -21,6 +21,7 @@ interface Filters {
     category_id?: string | null;
     academic_period_id?: string | null;
     department_id?: string | null;
+    program_id?: string | null;
     status?: string | null;
 }
 
@@ -41,7 +42,7 @@ const ALL = 'all';
 const search     = ref(props.filters.search ?? '');
 const categoryId = ref(props.filters.category_id ?? ALL);
 const periodId   = ref(props.filters.academic_period_id ?? ALL);
-const deptId     = ref(props.filters.department_id ?? ALL);
+const deptId     = ref(props.filters.department_id ?? props.filters.program_id ?? ALL);
 const status     = ref(props.filters.status ?? ALL);
 
 const showDepts = computed(() => (props.departments?.length ?? 0) > 0);

@@ -13,7 +13,7 @@ return new class extends Migration
             $table->string('title');
             $table->text('description')->nullable();
             $table->foreignId('category_id')->constrained('document_categories')->restrictOnDelete();
-            $table->foreignId('department_id')->constrained('departments')->restrictOnDelete();
+            $table->foreignId('program_id')->constrained('programs')->restrictOnDelete();
             $table->foreignId('academic_period_id')->constrained('academic_periods')->restrictOnDelete();
             $table->string('file_path');
             $table->string('file_name');
@@ -34,7 +34,7 @@ return new class extends Migration
 
             $table->index('status');
             $table->index('uploaded_by');
-            $table->index('department_id');
+            $table->index('program_id');
             $table->index('academic_period_id');
         });
     }

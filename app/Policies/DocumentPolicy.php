@@ -10,7 +10,7 @@ class DocumentPolicy
 {
     /**
      * Dean sees all documents.
-     * Program Chair sees documents from their department.
+     * Program Chair sees documents from their program.
      * Faculty sees only their own uploaded documents.
      */
     public function view(User $user, Document $document): bool
@@ -20,7 +20,7 @@ class DocumentPolicy
         }
 
         if ($user->isProgramChair()) {
-            return $document->department_id === $user->department_id;
+            return $document->program_id === $user->program_id;
         }
 
         if ($user->isFaculty()) {
@@ -63,22 +63,22 @@ class DocumentPolicy
     }
 
     /**
-     * Program Chair can approve submitted documents from their department.
+     * Program Chair can approve submitted documents from their program.
      */
     public function approve(User $user, Document $document): bool
     {
         return $user->isProgramChair()
-            && $document->department_id === $user->department_id
+            && $document->program_id === $user->program_id
             && $document->status === DocumentStatus::Submitted;
     }
 
     /**
-     * Program Chair can return submitted documents from their department.
+     * Program Chair can return submitted documents from their program.
      */
     public function returnByChair(User $user, Document $document): bool
     {
         return $user->isProgramChair()
-            && $document->department_id === $user->department_id
+            && $document->program_id === $user->program_id
             && $document->status === DocumentStatus::Submitted;
     }
 
@@ -88,7 +88,7 @@ class DocumentPolicy
     public function transmit(User $user, Document $document): bool
     {
         return $user->isProgramChair()
-            && $document->department_id === $user->department_id
+            && $document->program_id === $user->program_id
             && $document->status === DocumentStatus::ApprovedByChair;
     }
 

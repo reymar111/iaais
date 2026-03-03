@@ -12,13 +12,8 @@ class Department extends Model
         'code',
     ];
 
-    public function users(): HasMany
+    public function programs(): HasMany
     {
-        return $this->hasMany(User::class);
-    }
-
-    public function documents(): HasMany
-    {
-        return $this->hasMany(Document::class);
+        return $this->hasMany(Program::class);
     }
 }

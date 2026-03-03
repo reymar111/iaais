@@ -5,9 +5,9 @@ namespace App\Services;
 use App\Enums\DocumentStatus;
 use App\Exports\DocumentReportExport;
 use App\Models\AcademicPeriod;
-use App\Models\Department;
 use App\Models\Document;
 use App\Models\GeneratedReport;
+use App\Models\Program;
 use App\Models\User;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\Storage;
@@ -65,14 +65,14 @@ class ReportService
         if (!empty($filters['academic_period_id'])) {
             $query->where('academic_period_id', $filters['academic_period_id']);
         }
-        if (!empty($filters['department_id'])) {
-            $query->where('department_id', $filters['department_id']);
+        if (!empty($filters['program_id'])) {
+            $query->where('program_id', $filters['program_id']);
         }
         if (!empty($filters['document_category_id'])) {
             $query->where('category_id', $filters['document_category_id']);
         }
 
-        $documents = $query->with(['category', 'department'])->get();
+        $documents = $query->with(['category', 'program'])->get();
 
         $byStatus = collect(DocumentStatus::cases())
             ->map(fn ($s) => [
@@ -90,38 +90,38 @@ class ReportService
             ])
             ->values();
 
-        $byDepartment = $documents
-            ->groupBy('department_id')
+        $byProgram = $documents
+            ->groupBy('program_id')
             ->map(function ($g) {
-                $dept = $g->first()->department;
+                $prog = $g->first()->program;
                 return [
-                    'name'  => $dept ? "{$dept->code} — {$dept->name}" : 'Unknown',
+                    'name'  => $prog ? "{$prog->code} — {$prog->name}" : 'Unknown',
                     'count' => $g->count(),
                 ];
             })
             ->values();
 
         return [
-            'report_title'  => 'Document Summary Report',
-            'period_label'  => $this->periodLabel($filters),
-            'generated_at'  => now()->format('F d, Y g:i A'),
-            'total'         => $documents->count(),
-            'by_status'     => $byStatus,
-            'by_category'   => $byCategory,
-            'by_department' => $byDepartment,
+            'report_title' => 'Document Summary Report',
+            'period_label' => $this->periodLabel($filters),
+            'generated_at' => now()->format('F d, Y g:i A'),
+            'total'        => $documents->count(),
+            'by_status'    => $byStatus,
+            'by_category'  => $byCategory,
+            'by_program'   => $byProgram,
         ];
     }
 
     private function submissionCompliance(array $filters): array
     {
-        $periodId   = $filters['academic_period_id'] ?? null;
-        $deptFilter = $filters['department_id'] ?? null;
+        $periodId      = $filters['academic_period_id'] ?? null;
+        $programFilter = $filters['program_id'] ?? null;
 
-        $deptQuery = Department::query();
-        if ($deptFilter) {
-            $deptQuery->where('id', $deptFilter);
+        $programQuery = Program::query();
+        if ($programFilter) {
+            $programQuery->where('id', $programFilter);
         }
-        $departments = $deptQuery
+        $programs = $programQuery
             ->with(['users' => fn ($q) => $q->where('role', 'faculty')->where('is_active', true)])
             ->get();
 
@@ -129,8 +129,8 @@ class ReportService
         if ($periodId) {
             $docQuery->where('academic_period_id', $periodId);
         }
-        if ($deptFilter) {
-            $docQuery->where('department_id', $deptFilter);
+        if ($programFilter) {
+            $docQuery->where('program_id', $programFilter);
         }
         if (!empty($filters['document_category_id'])) {
             $docQuery->where('category_id', $filters['document_category_id']);
@@ -140,14 +140,14 @@ class ReportService
         $totalFaculty   = 0;
         $totalCompliant = 0;
 
-        $rows = $departments->map(function (Department $dept) use ($docsByUploader, &$totalFaculty, &$totalCompliant) {
-            $deptCompliant = 0;
+        $rows = $programs->map(function (Program $program) use ($docsByUploader, &$totalFaculty, &$totalCompliant) {
+            $progCompliant = 0;
 
-            $facultyRows = $dept->users->map(function (User $f) use ($docsByUploader, &$deptCompliant) {
+            $facultyRows = $program->users->map(function (User $f) use ($docsByUploader, &$progCompliant) {
                 $submitted = $docsByUploader->get($f->id, collect())->count();
                 $compliant = $submitted > 0;
                 if ($compliant) {
-                    $deptCompliant++;
+                    $progCompliant++;
                 }
                 return [
                     'name'      => $f->name,
@@ -156,16 +156,16 @@ class ReportService
                 ];
             })->sortByDesc('submitted')->values();
 
-            $count          = $dept->users->count();
+            $count          = $program->users->count();
             $totalFaculty  += $count;
-            $totalCompliant += $deptCompliant;
+            $totalCompliant += $progCompliant;
 
             return [
-                'name'              => $dept->name,
-                'code'              => $dept->code,
+                'name'              => $program->name,
+                'code'              => $program->code,
                 'total_faculty'     => $count,
-                'faculty_submitted' => $deptCompliant,
-                'compliance_pct'    => $count > 0 ? round($deptCompliant / $count * 100, 1) : 0,
+                'faculty_submitted' => $progCompliant,
+                'compliance_pct'    => $count > 0 ? round($progCompliant / $count * 100, 1) : 0,
                 'faculty'           => $facultyRows,
             ];
         });
@@ -174,7 +174,7 @@ class ReportService
             'report_title'           => 'Submission Compliance Report',
             'period_label'           => $this->periodLabel($filters),
             'generated_at'           => now()->format('F d, Y g:i A'),
-            'departments'            => $rows,
+            'departments'            => $rows,   // key kept as 'departments' for Blade view compatibility
             'total_faculty'          => $totalFaculty,
             'total_compliant'        => $totalCompliant,
             'overall_compliance_pct' => $totalFaculty > 0 ? round($totalCompliant / $totalFaculty * 100, 1) : 0,
@@ -183,17 +183,17 @@ class ReportService
 
     private function departmentReport(array $filters): array
     {
-        $deptFilter = $filters['department_id'] ?? null;
-        $periodId   = $filters['academic_period_id'] ?? null;
+        $programFilter = $filters['program_id'] ?? null;
+        $periodId      = $filters['academic_period_id'] ?? null;
 
-        $deptQuery = Department::query();
-        if ($deptFilter) {
-            $deptQuery->where('id', $deptFilter);
+        $programQuery = Program::query();
+        if ($programFilter) {
+            $programQuery->where('id', $programFilter);
         }
-        $departments = $deptQuery->get();
+        $programs = $programQuery->get();
 
-        $rows = $departments->map(function (Department $dept) use ($filters, $periodId) {
-            $docQuery = Document::where('department_id', $dept->id);
+        $rows = $programs->map(function (Program $program) use ($filters, $periodId) {
+            $docQuery = Document::where('program_id', $program->id);
             if ($periodId) {
                 $docQuery->where('academic_period_id', $periodId);
             }
@@ -219,8 +219,8 @@ class ReportService
                 ->values();
 
             return [
-                'name'        => $dept->name,
-                'code'        => $dept->code,
+                'name'        => $program->name,
+                'code'        => $program->code,
                 'total'       => $docs->count(),
                 'by_status'   => $byStatus,
                 'by_category' => $byCategory,
@@ -228,10 +228,10 @@ class ReportService
         });
 
         return [
-            'report_title'  => 'Department Report',
-            'period_label'  => $this->periodLabel($filters),
-            'generated_at'  => now()->format('F d, Y g:i A'),
-            'departments'   => $rows,
+            'report_title' => 'Program Report',
+            'period_label' => $this->periodLabel($filters),
+            'generated_at' => now()->format('F d, Y g:i A'),
+            'departments'  => $rows,  // key kept for Blade view compatibility
         ];
     }
 
@@ -250,7 +250,7 @@ class ReportService
         $base = match ($type) {
             'document_summary'      => 'Document Summary',
             'submission_compliance' => 'Submission Compliance',
-            'department_report'     => 'Department Report',
+            'department_report'     => 'Program Report',
         };
 
         if (!empty($filters['academic_period_id'])) {

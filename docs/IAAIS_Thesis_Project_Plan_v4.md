@@ -62,9 +62,9 @@
 
 | Role | Description |
 |---|---|
-| **ACTIS/Admin** | System administrator — manages user accounts only; no access to academic documents or workflows |
+| **ACTIS/Admin** | System administrator — manages user accounts and all system reference data (departments, programs, academic periods, document categories); no access to academic documents or workflows |
 | **Dean** | Head of Academic Affairs — full authority over all academic workflows: receives transmitted documents, generates reports, views audit logs |
-| **Program Chair** | Department head — reviews and approves documents submitted by faculty, then transmits to Dean |
+| **Program Chair** | Program head — reviews and approves documents submitted by faculty in their program, then transmits to Dean |
 | **Faculty** | Instructor — submits documents (grade reports, CHED compliance docs, syllabi, etc.) to their Program Chair |
 
 ### Permissions Matrix
@@ -73,14 +73,16 @@
 |---|:---:|:---:|:---:|:---:|
 | **User Management** | | | | |
 | Create / edit / deactivate users | ✅ | — | — | — |
-| Assign roles & departments | ✅ | — | — | — |
+| Assign roles & programs | ✅ | — | — | — |
 | Reset user passwords | ✅ | — | — | — |
+| Manage departments / programs / academic periods | ✅ | — | — | — |
+| Manage document categories | ✅ | — | — | — |
 | **Document Management** | | | | |
 | Upload & submit documents | — | ✅ | ✅ | ✅ |
 | View all documents (system-wide) | — | ✅ | — | — |
-| View department documents | — | ✅ | ✅ | — |
+| View program documents | — | ✅ | ✅ | — |
 | View own submitted documents | — | ✅ | ✅ | ✅ |
-| Search & filter documents | — | ✅ (all) | ✅ (dept.) | ✅ (own) |
+| Search & filter documents | — | ✅ (all) | ✅ (prog.) | ✅ (own) |
 | **Approval Workflow** | | | | |
 | Submit docs to Program Chair | — | — | — | ✅ |
 | Approve / return faculty submissions | — | — | ✅ | — |
@@ -93,26 +95,40 @@
 | **Dashboard** | | | | |
 | System admin dashboard | ✅ | — | — | — |
 | Academic affairs dashboard | — | ✅ | — | — |
-| Department dashboard | — | — | ✅ | — |
+| Program dashboard | — | — | ✅ | — |
 | Personal dashboard | — | — | — | ✅ |
 
 ---
 
 ## 3. Core Modules
 
-### Module 1: User Account Management (ACTIS/Admin)
+### Module 1: System Administration (ACTIS/Admin)
 
-**Purpose:** Dedicated admin module for managing system users — completely separated from academic workflows.
+**Purpose:** Dedicated admin module for managing system users and all system reference data — completely separated from academic workflows.
 
 **Key Features:**
-- Create new user accounts (name, email, role, department assignment)
-- Edit user profiles and reassign roles/departments
+
+*User Management:*
+- Create new user accounts (name, email, role, program assignment)
+- Edit user profiles and reassign roles/programs
 - Deactivate/reactivate accounts (soft delete — never hard delete for audit integrity)
 - Reset passwords on behalf of users
-- View list of all users with filter by role, department, and status
-- Admin dashboard showing user counts by role, recent account activity
+- View list of all users with filter by role, program, and status
 
-**Access:** ACTIS/Admin role only. Admin cannot see documents or academic data.
+*Reference Data Management:*
+- **Departments CRUD** — create, edit, delete departments (e.g., CAS); cannot delete if programs exist
+- **Programs CRUD** — create, edit, delete programs with department assignment; cannot delete if users/documents exist
+- **Academic Periods CRUD** — create, edit, delete school year/semester periods; mark one period active at a time; cannot delete if documents exist; quick toggle-active action
+- **Document Categories CRUD** — create, edit, delete document categories (e.g., Grade Report, Syllabus, CHED Compliance); auto-generate slug from name; cannot delete if documents are assigned to that category
+
+*Admin Dashboard:*
+- User counts by role, active/inactive counts
+- Department count, program count, current active academic period label
+- Recent activity feed (last 10 admin actions)
+
+**Access:** ACTIS/Admin role only. Admin cannot see documents, workflows, or any academic data.
+
+**AdminLayout sidebar:** Dashboard | User Management | Departments | Programs | Academic Periods | Document Categories
 
 ---
 
@@ -121,10 +137,11 @@
 **Purpose:** Secure login, session management, and self-service profile management for all users.
 
 **Key Features:**
+- **Home page (`/`) displays the login form card directly** — institution branding (Saint Louis College of Bulanao + IAAIS name) alongside the login form; no separate navigation link needed
 - Login / Logout with session management
 - Password change (self-service)
 - Profile editing (name, contact info)
-- Role-based redirection after login (Admin → Admin Dashboard, Dean → Academic Dashboard, Program Chair → Department Dashboard, Faculty → Personal Dashboard)
+- Role-based redirection after login (Admin → Admin Dashboard, Dean → Academic Dashboard, Program Chair → Program Dashboard, Faculty → Personal Dashboard)
 
 **Laravel Tooling:** Breeze scaffolding, middleware groups per role.
 
@@ -137,13 +154,17 @@
 #### 3A. Document Upload & Storage
 
 **Key Features:**
+- **Single document with multiple file attachments** — faculty fill in one set of metadata (title, description, category, academic period) and attach one or more files to that document
+  - Dynamic file attachment rows: each row has its own drag-and-drop file picker
+  - "Add Another File" button appends a new attachment row; each row has a remove (×) button; minimum 1 file always required
+  - "Upload Document" button submits atomically (DB transaction — creates 1 Document record + N DocumentVersion records, one per file)
 - Upload files (PDF, DOCX, images) with drag-and-drop UI
 - Categorize by document type: **Grade Report, CHED Compliance Report, Syllabus, Faculty Load, Memorandum, Advisory, Accomplishment Report, Others**
-- Tag with metadata: title, description, document type, school year, semester, department
+- Tag with metadata: title, description, document type, school year, semester, program
 - Auto-captured metadata: upload date, uploader, file size
 - Version control: upload a new version; previous versions archived and viewable
 - In-browser preview for PDFs and images
-- Search by title, description, type, year, semester, department, uploader
+- Search by title, description, type, year, semester, program, uploader
 
 #### 3B. Approval Workflow (The Document Pipeline)
 
@@ -186,11 +207,11 @@
 **Purpose:** Generate summary and statistical reports from documents stored in the system — for CHED compliance, accreditation, or internal use. Dean-only module.
 
 **Key Features:**
-- Summary reports: count of documents by type, department, semester, status
-- Submission tracking: which faculty have submitted, which are pending, compliance rates per department
+- Summary reports: count of documents by type, program, semester, status
+- Submission tracking: which faculty have submitted, which are pending, compliance rates per program
 - Export as PDF and Excel (XLSX)
 - Report archive: generated reports saved for future reference
-- Filter by academic year, semester, department, document type
+- Filter by academic year, semester, program, document type
 
 **Key DB Entities:** `generated_reports` (plus aggregation queries across existing tables)
 
@@ -219,9 +240,9 @@
 
 | Dashboard | Shows |
 |---|---|
-| **ACTIS/Admin** | Total users by role, recent account activity, active/inactive user counts |
-| **Dean** | Documents pending acceptance, submission compliance by department, recent activity feed, report generation shortcuts |
-| **Program Chair** | Pending faculty submissions to review, transmitted documents status, department submission compliance |
+| **ACTIS/Admin** | Total users by role, active/inactive counts, department count, program count, active period, recent admin activity |
+| **Dean** | Documents pending acceptance, submission compliance by program, recent activity feed, report generation shortcuts |
+| **Program Chair** | Pending faculty submissions to review, transmitted documents status, program submission compliance |
 | **Faculty** | My submitted documents and their statuses, notifications |
 
 ---
@@ -230,11 +251,14 @@
 
 ```
 users
-├── id, name, email, password, role, department_id
+├── id, name, email, password, role, program_id
 ├── is_active (boolean), created_at, updated_at
 
 departments
 ├── id, name, code
+
+programs
+├── id, name, code, department_id (FK → departments)
 
 academic_periods
 ├── id, school_year, semester, is_active
@@ -243,7 +267,7 @@ academic_periods
 
 documents
 ├── id, title, description, category_id
-├── department_id, academic_period_id
+├── program_id, academic_period_id
 ├── file_path, file_name, file_size, file_type
 ├── uploaded_by (user_id)
 ├── status (draft / submitted / returned_by_chair /
@@ -296,7 +320,11 @@ iaais/
 │   │   ├── Controllers/
 │   │   │   ├── Auth/
 │   │   │   ├── Admin/
-│   │   │   │   └── UserController.php
+│   │   │   │   ├── UserController.php
+│   │   │   │   ├── DepartmentController.php
+│   │   │   │   ├── ProgramController.php
+│   │   │   │   ├── AcademicPeriodController.php
+│   │   │   │   └── DocumentCategoryController.php
 │   │   │   ├── DocumentController.php
 │   │   │   ├── DocumentWorkflowController.php
 │   │   │   ├── ReportController.php
@@ -333,6 +361,18 @@ iaais/
 │       │   │   │   ├── Index.vue
 │       │   │   │   ├── Create.vue
 │       │   │   │   └── Edit.vue
+│       │   │   ├── Departments/
+│       │   │   │   ├── Index.vue
+│       │   │   │   └── CreateEdit.vue
+│       │   │   ├── Programs/
+│       │   │   │   ├── Index.vue
+│       │   │   │   └── CreateEdit.vue
+│       │   │   ├── AcademicPeriods/
+│       │   │   │   ├── Index.vue
+│       │   │   │   └── CreateEdit.vue
+│       │   │   ├── DocumentCategories/
+│       │   │   │   ├── Index.vue
+│       │   │   │   └── CreateEdit.vue
 │       │   │   └── Dashboard.vue
 │       │   ├── Dashboard/
 │       │   │   ├── DeanDashboard.vue

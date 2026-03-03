@@ -75,7 +75,7 @@ class DocumentWorkflowController extends Controller
         $document->loadMissing('academicPeriod');
 
         $year   = $document->academicPeriod?->school_year ?? now()->year;
-        $folder = "documents/{$document->department_id}/{$year}";
+        $folder = "documents/{$document->program_id}/{$year}";
         $path   = $file->store($folder);
 
         $nextVersion = $document->versions()->max('version_number') + 1;

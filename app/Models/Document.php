@@ -17,7 +17,7 @@ class Document extends Model
         'title',
         'description',
         'category_id',
-        'department_id',
+        'program_id',
         'academic_period_id',
         'file_path',
         'file_name',
@@ -52,9 +52,9 @@ class Document extends Model
         return $this->belongsTo(DocumentCategory::class, 'category_id');
     }
 
-    public function department(): BelongsTo
+    public function program(): BelongsTo
     {
-        return $this->belongsTo(Department::class);
+        return $this->belongsTo(Program::class);
     }
 
     public function academicPeriod(): BelongsTo

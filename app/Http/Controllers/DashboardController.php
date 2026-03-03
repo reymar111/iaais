@@ -8,6 +8,7 @@ use App\Models\AcademicPeriod;
 use App\Models\Department;
 use App\Models\Document;
 use App\Models\DocumentWorkflow;
+use App\Models\Program;
 use App\Models\User;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -42,12 +43,19 @@ class DashboardController extends Controller
                 'created_at'   => $a->created_at->diffForHumans(),
             ]);
 
+        $activePeriod = AcademicPeriod::where('is_active', true)->first();
+
         return Inertia::render('Admin/Dashboard', [
             'userStats' => [
                 'total'    => $total,
                 'active'   => $active,
                 'inactive' => $inactive,
                 'by_role'  => $byRole,
+            ],
+            'refStats' => [
+                'departments'    => Department::count(),
+                'programs'       => Program::count(),
+                'active_period'  => $activePeriod?->full_label ?? 'None',
             ],
             'recentActivity' => $recentActivity,
         ]);
@@ -115,18 +123,18 @@ class DashboardController extends Controller
                 'created_at'     => $w->created_at->diffForHumans(),
             ]);
 
-        // Bar chart: doc counts per department for the active semester
+        // Bar chart: doc counts per program for the active semester
         $semesterCounts = $activePeriod
             ? Document::where('academic_period_id', $activePeriod->id)
-                ->groupBy('department_id')
-                ->selectRaw('department_id, count(*) as cnt')
-                ->pluck('cnt', 'department_id')
+                ->groupBy('program_id')
+                ->selectRaw('program_id, count(*) as cnt')
+                ->pluck('cnt', 'program_id')
             : collect();
 
-        $byDepartment = Department::orderBy('code')->get()->map(fn (Department $d) => [
-            'name'  => $d->code,
-            'label' => $d->name,
-            'count' => (int) ($semesterCounts->get($d->id, 0)),
+        $byProgram = Program::orderBy('code')->get()->map(fn (Program $p) => [
+            'name'  => $p->code,
+            'label' => $p->name,
+            'count' => (int) ($semesterCounts->get($p->id, 0)),
         ]);
 
         return Inertia::render('Dashboard/DeanDashboard', [
@@ -141,7 +149,7 @@ class DashboardController extends Controller
                 'submitted_faculty' => $submittedFaculty,
             ],
             'recentActivity' => $recentActivity,
-            'byDepartment'   => $byDepartment,
+            'byProgram'      => $byProgram,
             'activePeriod'   => $activePeriod?->full_label ?? 'No active period',
         ]);
     }
@@ -149,15 +157,15 @@ class DashboardController extends Controller
     private function chairDashboard(User $user): Response
     {
         $activePeriod = AcademicPeriod::where('is_active', true)->first();
-        $deptId       = $user->department_id;
+        $programId    = $user->program_id;
 
-        $pendingReview   = Document::where('department_id', $deptId)
+        $pendingReview   = Document::where('program_id', $programId)
             ->where('status', DocumentStatus::Submitted)
             ->count();
-        $transmitted     = Document::where('department_id', $deptId)
+        $transmitted     = Document::where('program_id', $programId)
             ->where('status', DocumentStatus::Transmitted)
             ->count();
-        $approvedByChair = Document::where('department_id', $deptId)
+        $approvedByChair = Document::where('program_id', $programId)
             ->where('status', DocumentStatus::ApprovedByChair)
             ->count();
 
@@ -165,15 +173,15 @@ class DashboardController extends Controller
         $semesterSubmitted = 0;
         $semesterAccepted  = 0;
 
-        if ($activePeriod && $deptId) {
-            $semesterTotal = Document::where('department_id', $deptId)
+        if ($activePeriod && $programId) {
+            $semesterTotal = Document::where('program_id', $programId)
                 ->where('academic_period_id', $activePeriod->id)
                 ->count();
-            $semesterSubmitted = Document::where('department_id', $deptId)
+            $semesterSubmitted = Document::where('program_id', $programId)
                 ->where('academic_period_id', $activePeriod->id)
                 ->whereNotIn('status', [DocumentStatus::Draft->value])
                 ->count();
-            $semesterAccepted = Document::where('department_id', $deptId)
+            $semesterAccepted = Document::where('program_id', $programId)
                 ->where('academic_period_id', $activePeriod->id)
                 ->where('status', DocumentStatus::Accepted)
                 ->count();
@@ -189,7 +197,7 @@ class DashboardController extends Controller
                 'semester_accepted'  => $semesterAccepted,
             ],
             'activePeriod' => $activePeriod?->full_label ?? 'No active period',
-            'department'   => $user->department?->name ?? '—',
+            'program'      => $user->program?->name ?? '—',
         ]);
     }
 

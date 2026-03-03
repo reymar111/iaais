@@ -23,7 +23,7 @@ class User extends Authenticatable
         'email',
         'password',
         'role',
-        'department_id',
+        'program_id',
         'is_active',
     ];
 
@@ -48,7 +48,7 @@ class User extends Authenticatable
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
-            ->logOnly(['name', 'email', 'role', 'department_id', 'is_active'])
+            ->logOnly(['name', 'email', 'role', 'program_id', 'is_active'])
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs()
             ->useLogName('user');
@@ -56,9 +56,17 @@ class User extends Authenticatable
 
     // ── Relationships ──────────────────────────────────────────────────────────
 
-    public function department(): BelongsTo
+    public function program(): BelongsTo
     {
-        return $this->belongsTo(Department::class);
+        return $this->belongsTo(Program::class);
+    }
+
+    /**
+     * Convenience accessor — user's department via their program.
+     */
+    public function getDepartmentAttribute(): ?Department
+    {
+        return $this->program?->department;
     }
 
     /**

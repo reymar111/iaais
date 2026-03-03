@@ -18,15 +18,19 @@ class StoreDocumentRequest extends FormRequest
             'description'        => ['nullable', 'string', 'max:2000'],
             'category_id'        => ['required', 'exists:document_categories,id'],
             'academic_period_id' => ['required', 'exists:academic_periods,id'],
-            'file'               => ['required', 'file', 'mimes:pdf,docx,jpg,jpeg,png', 'max:10240'],
+            'files'              => ['required', 'array', 'min:1'],
+            'files.*'            => ['required', 'file', 'mimes:pdf,docx,jpg,jpeg,png', 'max:10240'],
         ];
     }
 
     public function messages(): array
     {
         return [
-            'file.mimes' => 'Only PDF, DOCX, JPG, and PNG files are allowed.',
-            'file.max'   => 'The file must not exceed 10 MB.',
+            'files.required'   => 'At least one file attachment is required.',
+            'files.min'        => 'At least one file attachment is required.',
+            'files.*.required' => 'Each attachment must have a file.',
+            'files.*.mimes'    => 'Only PDF, DOCX, JPG, and PNG files are allowed.',
+            'files.*.max'      => 'Each file must not exceed 10 MB.',
         ];
     }
 }

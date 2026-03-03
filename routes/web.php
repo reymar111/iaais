@@ -1,10 +1,12 @@
 <?php
 
 use App\Http\Controllers\ActivityLogController;
-use App\Http\Controllers\AcademicPeriodController;
+use App\Http\Controllers\Admin\AcademicPeriodController;
+use App\Http\Controllers\Admin\DepartmentController;
+use App\Http\Controllers\Admin\DocumentCategoryController;
+use App\Http\Controllers\Admin\ProgramController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\DashboardController;
-use App\Http\Controllers\DocumentCategoryController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\DocumentWorkflowController;
 use App\Http\Controllers\NotificationController;
@@ -12,8 +14,9 @@ use App\Http\Controllers\ReportController;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Features;
 
+// Root — renders login card on the welcome page
 Route::inertia('/', 'Welcome', [
-    'canRegister' => Features::enabled(Features::registration()),
+    'canResetPassword' => Features::enabled(Features::resetPasswords()),
 ])->name('home');
 
 // ── Admin routes (ACTIS/Admin only) ───────────────────────────────────────────
@@ -22,8 +25,17 @@ Route::middleware(['auth', 'role:admin'])
     ->name('admin.')
     ->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'admin'])->name('dashboard');
+
+        // User management
         Route::resource('users', UserController::class);
         Route::post('/users/{user}/reset-password', [UserController::class, 'resetPassword'])->name('users.reset-password');
+
+        // Reference data CRUD
+        Route::resource('departments', DepartmentController::class)->except(['show']);
+        Route::resource('programs', ProgramController::class)->except(['show']);
+        Route::resource('academic-periods', AcademicPeriodController::class)->except(['show']);
+        Route::patch('/academic-periods/{academic_period}/toggle-active', [AcademicPeriodController::class, 'toggleActive'])->name('academic-periods.toggle-active');
+        Route::resource('document-categories', DocumentCategoryController::class)->except(['show']);
     });
 
 // ── Academic routes (Dean, Program Chair, Faculty) ────────────────────────────
@@ -50,8 +62,6 @@ Route::middleware(['auth', 'role:dean'])
             ->only(['index', 'create', 'store', 'show', 'destroy']);
         Route::get('/reports/{report}/download', [ReportController::class, 'download'])
             ->name('reports.download');
-        Route::resource('academic-periods', AcademicPeriodController::class);
-        Route::resource('document-categories', DocumentCategoryController::class);
         Route::get('/activity-logs', [ActivityLogController::class, 'index'])
             ->name('activity-logs.index');
     });

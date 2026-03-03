@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { router, usePage } from '@inertiajs/vue3';
+import { Link, router, usePage } from '@inertiajs/vue3';
 import { UploadCloud } from 'lucide-vue-next';
 import AcademicLayout from '@/layouts/AcademicLayout.vue';
 import DataTable from '@/components/DataTable.vue';
@@ -20,7 +20,7 @@ interface Filters {
     search?: string | null;
     category_id?: string | null;
     academic_period_id?: string | null;
-    department_id?: string | null;
+    program_id?: string | null;
     status?: string | null;
 }
 
@@ -32,7 +32,7 @@ interface DocumentRow {
     status_color: string;
     created_at: string;
     category: { id: number; name: string } | null;
-    department: { id: number; name: string; code: string } | null;
+    program: { id: number; name: string; code: string } | null;
     academic_period: { id: number; label: string } | null;
     uploader: { id: number; name: string } | null;
 }
@@ -58,7 +58,7 @@ const props = defineProps<{
     documents: Paginator;
     categories: IdLabel[];
     academicPeriods: IdLabel[];
-    departments: IdLabel[];
+    programs: IdLabel[];
     filters: Filters;
     userRole: string;
 }>();
@@ -95,21 +95,22 @@ const canUpload = computed(() => props.userRole === 'faculty');
 
 const columns = [
     { label: 'Title' },
-    { label: 'Category',   class: 'w-36' },
-    { label: 'Department', class: 'w-24' },
-    { label: 'Semester',   class: 'w-48' },
-    { label: 'Status',     class: 'w-44' },
+    { label: 'Category', class: 'w-36' },
+    { label: 'Program',  class: 'w-24' },
+    { label: 'Semester', class: 'w-48' },
+    { label: 'Status',   class: 'w-44' },
     { label: 'Uploaded By' },
-    { label: 'Date',       class: 'w-28' },
+    { label: 'Date',     class: 'w-28' },
 ];
 
 // ── Filter handling ───────────────────────────────────────────────────────────
 
-function handleFilterChange(filters: Filters) {
-    // Strip null/empty values so the URL stays clean
+function handleFilterChange(filters: Record<string, string | null | undefined>) {
+    // Strip null/empty values; remap SearchFilter's department_id → program_id
     const params: Record<string, string> = {};
     for (const [key, value] of Object.entries(filters)) {
-        if (value) params[key] = value;
+        if (!value) continue;
+        params[key === 'department_id' ? 'program_id' : key] = value;
     }
     router.get(documents.index.url(), params, { preserveState: true, replace: true });
 }
@@ -132,10 +133,10 @@ function goToDocument(id: number) {
                     <p class="text-sm text-muted-foreground">{{ pageSubtitle }}</p>
                 </div>
                 <Button v-if="canUpload" as-child>
-                    <a :href="documents.create.url()">
+                    <Link :href="documents.create.url()">
                         <UploadCloud class="mr-2 size-4" />
                         Upload Document
-                    </a>
+                    </Link>
                 </Button>
             </div>
 
@@ -157,7 +158,7 @@ function goToDocument(id: number) {
             <SearchFilter
                 :categories="categories"
                 :academic-periods="academicPeriods"
-                :departments="departments"
+                :departments="programs"
                 :statuses="STATUS_OPTIONS"
                 :filters="filters"
                 @change="handleFilterChange"
@@ -182,9 +183,9 @@ function goToDocument(id: number) {
                             {{ doc.category?.name ?? '—' }}
                         </td>
 
-                        <!-- Department -->
+                        <!-- Program -->
                         <td class="px-4 py-3 text-sm text-muted-foreground">
-                            {{ doc.department?.code ?? '—' }}
+                            {{ doc.program?.code ?? '—' }}
                         </td>
 
                         <!-- Semester / Academic Period -->

@@ -21,7 +21,7 @@ class DocumentWorkflowService
             throw new \RuntimeException('Only draft documents can be submitted.');
         }
 
-        $chair = $this->requireProgramChair($document->department_id);
+        $chair = $this->requireProgramChair($document->program_id);
 
         DB::transaction(function () use ($document, $user, $chair): void {
             $this->applyTransition(
@@ -146,7 +146,7 @@ class DocumentWorkflowService
             );
         });
 
-        $chair = $this->requireProgramChair($document->department_id);
+        $chair = $this->requireProgramChair($document->program_id);
         $chair->notify(new DocumentWorkflowNotification(
             document: $document,
             message: "The Dean accepted \"{$document->title}\".",
@@ -164,7 +164,7 @@ class DocumentWorkflowService
             throw new \RuntimeException('Only transmitted documents can be returned by the Dean.');
         }
 
-        $chair = $this->requireProgramChair($document->department_id);
+        $chair = $this->requireProgramChair($document->program_id);
 
         DB::transaction(function () use ($document, $user, $chair, $remarks): void {
             $this->applyTransition(
@@ -199,7 +199,7 @@ class DocumentWorkflowService
             throw new \RuntimeException('Only returned documents can be resubmitted.');
         }
 
-        $chair = $this->requireProgramChair($document->department_id);
+        $chair = $this->requireProgramChair($document->program_id);
 
         DB::transaction(function () use ($document, $user, $chair): void {
             $this->applyTransition(
@@ -262,15 +262,15 @@ class DocumentWorkflowService
     /**
      * Find the active Program Chair for the given department, or throw.
      */
-    private function requireProgramChair(int $departmentId): User
+    private function requireProgramChair(int $programId): User
     {
         $chair = User::where('role', UserRole::ProgramChair)
-            ->where('department_id', $departmentId)
+            ->where('program_id', $programId)
             ->where('is_active', true)
             ->first();
 
         if (! $chair) {
-            throw new \RuntimeException('No active Program Chair found for this department.');
+            throw new \RuntimeException('No active Program Chair found for this program.');
         }
 
         return $chair;

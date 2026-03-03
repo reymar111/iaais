@@ -23,7 +23,7 @@ class StoreReportRequest extends FormRequest
 
             'filters'                        => ['nullable', 'array'],
             'filters.academic_period_id'     => ['nullable', 'integer', 'exists:academic_periods,id'],
-            'filters.department_id'          => ['nullable', 'integer', 'exists:departments,id'],
+            'filters.program_id'             => ['nullable', 'integer', 'exists:programs,id'],
             'filters.document_category_id'   => ['nullable', 'integer', 'exists:document_categories,id'],
         ];
     }

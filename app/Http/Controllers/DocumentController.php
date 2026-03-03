@@ -5,13 +5,14 @@ namespace App\Http\Controllers;
 use App\Enums\DocumentStatus;
 use App\Http\Requests\StoreDocumentRequest;
 use App\Models\AcademicPeriod;
-use App\Models\Department;
 use App\Models\Document;
+use App\Models\Program;
 use App\Models\DocumentCategory;
 use App\Models\DocumentVersion;
 use App\Models\DocumentWorkflow;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -23,7 +24,7 @@ class DocumentController extends Controller
     {
         $user = $request->user();
 
-        $query = Document::with(['category', 'department', 'academicPeriod', 'uploader'])
+        $query = Document::with(['category', 'program', 'academicPeriod', 'uploader'])
             ->latest();
 
         // Role-based scoping
@@ -31,7 +32,7 @@ class DocumentController extends Controller
             $query->where('uploaded_by', $user->id);
         } elseif ($user->isProgramChair()) {
             $query->where(function ($q) use ($user) {
-                $q->where('department_id', $user->department_id)
+                $q->where('program_id', $user->program_id)
                   ->orWhere('current_handler_id', $user->id);
             });
         }
@@ -52,8 +53,8 @@ class DocumentController extends Controller
         if ($periodId = $request->input('academic_period_id')) {
             $query->where('academic_period_id', $periodId);
         }
-        if ($user->isDean() && $deptId = $request->input('department_id')) {
-            $query->where('department_id', $deptId);
+        if ($user->isDean() && $programId = $request->input('program_id')) {
+            $query->where('program_id', $programId);
         }
         if ($status = $request->input('status')) {
             $query->where('status', $status);
@@ -67,12 +68,12 @@ class DocumentController extends Controller
             'status'          => $doc->status->value,
             'status_label'    => $doc->status->label(),
             'status_color'    => $doc->status->color(),
-            'created_at'      => $doc->created_at->toDateString(),
+            'created_at'      => $doc->created_at->format('M j, Y'),
             'category'        => $doc->category
                 ? ['id' => $doc->category->id, 'name' => $doc->category->name]
                 : null,
-            'department'      => $doc->department
-                ? ['id' => $doc->department->id, 'name' => $doc->department->name, 'code' => $doc->department->code]
+            'program'         => $doc->program
+                ? ['id' => $doc->program->id, 'name' => $doc->program->name, 'code' => $doc->program->code]
                 : null,
             'academic_period' => $doc->academicPeriod
                 ? ['id' => $doc->academicPeriod->id, 'label' => $doc->academicPeriod->full_label]
@@ -91,16 +92,16 @@ class DocumentController extends Controller
                 ->orderByDesc('id')
                 ->get()
                 ->map(fn (AcademicPeriod $p) => ['id' => $p->id, 'label' => $p->full_label]),
-            'departments'     => $user->isDean()
-                ? Department::orderBy('name')
+            'programs'        => $user->isDean()
+                ? Program::orderBy('name')
                     ->get(['id', 'name', 'code'])
-                    ->map(fn ($d) => ['id' => $d->id, 'label' => "{$d->code} — {$d->name}"])
+                    ->map(fn ($p) => ['id' => $p->id, 'label' => "{$p->code} — {$p->name}"])
                 : [],
             'filters'         => [
                 'search'             => $request->input('search'),
                 'category_id'        => $request->input('category_id'),
                 'academic_period_id' => $request->input('academic_period_id'),
-                'department_id'      => $request->input('department_id'),
+                'program_id'         => $request->input('program_id'),
                 'status'             => $request->input('status'),
             ],
             'userRole'        => $user->role->value,
@@ -127,44 +128,50 @@ class DocumentController extends Controller
 
     public function store(StoreDocumentRequest $request): RedirectResponse
     {
-        $user   = $request->user();
-        $file   = $request->file('file');
-        $period = AcademicPeriod::findOrFail($request->academic_period_id);
+        $user      = $request->user();
+        $period    = AcademicPeriod::findOrFail($request->academic_period_id);
+        $folder    = "documents/{$user->program_id}/{$period->school_year}";
+        $files     = $request->file('files');
+        $fileCount = count($files);
 
-        // Store file at storage/app/documents/{department_id}/{school_year}/
-        $folder     = "documents/{$user->department_id}/{$period->school_year}";
-        $storedPath = $file->store($folder);
+        $title = DB::transaction(function () use ($request, $user, $folder, $files): string {
+            $firstFile = $files[0];
+            $firstPath = $firstFile->store($folder);
 
-        $document = Document::create([
-            'title'              => $request->title,
-            'description'        => $request->description,
-            'category_id'        => $request->category_id,
-            'department_id'      => $user->department_id,
-            'academic_period_id' => $request->academic_period_id,
-            'file_path'          => $storedPath,
-            'file_name'          => $file->getClientOriginalName(),
-            'file_size'          => $file->getSize(),
-            'file_type'          => $file->getMimeType(),
-            'uploaded_by'        => $user->id,
-            'status'             => DocumentStatus::Draft,
-        ]);
+            $document = Document::create([
+                'title'              => $request->title,
+                'description'        => $request->description,
+                'category_id'        => $request->category_id,
+                'program_id'         => $user->program_id,
+                'academic_period_id' => $request->academic_period_id,
+                'file_path'          => $firstPath,
+                'file_name'          => $firstFile->getClientOriginalName(),
+                'file_size'          => $firstFile->getSize(),
+                'file_type'          => $firstFile->getMimeType(),
+                'uploaded_by'        => $user->id,
+                'status'             => DocumentStatus::Draft,
+            ]);
 
-        // Create the initial version record (version 1)
-        $document->versions()->create([
-            'version_number' => 1,
-            'file_path'      => $storedPath,
-            'file_name'      => $file->getClientOriginalName(),
-            'uploaded_by'    => $user->id,
-        ]);
+            foreach ($files as $index => $file) {
+                $storedPath = $index === 0 ? $firstPath : $file->store($folder);
+                $document->versions()->create([
+                    'version_number' => $index + 1,
+                    'file_path'      => $storedPath,
+                    'file_name'      => $file->getClientOriginalName(),
+                    'uploaded_by'    => $user->id,
+                ]);
+            }
+
+            return $document->title;
+        });
 
         activity()
             ->causedBy($user)
-            ->performedOn($document)
-            ->log('Document uploaded');
+            ->log("Document '{$title}' uploaded with {$fileCount} file(s)");
 
         return redirect()
-            ->route('documents.show', $document)
-            ->with('success', "\"{$document->title}\" has been uploaded successfully.");
+            ->route('documents.index')
+            ->with('success', "\"{$title}\" has been uploaded successfully with {$fileCount} file(s).");
     }
 
     public function show(Document $document): Response
@@ -197,7 +204,7 @@ class DocumentController extends Controller
     {
         $document->load([
             'category',
-            'department',
+            'program',
             'academicPeriod',
             'uploader',
             'currentHandler',
@@ -225,8 +232,8 @@ class DocumentController extends Controller
             'category'        => $document->category
                 ? ['id' => $document->category->id, 'name' => $document->category->name]
                 : null,
-            'department'      => $document->department
-                ? ['id' => $document->department->id, 'name' => $document->department->name, 'code' => $document->department->code]
+            'program'         => $document->program
+                ? ['id' => $document->program->id, 'name' => $document->program->name, 'code' => $document->program->code]
                 : null,
             'academic_period' => $document->academicPeriod
                 ? ['id' => $document->academicPeriod->id, 'label' => $document->academicPeriod->full_label]
@@ -285,7 +292,7 @@ class DocumentController extends Controller
             }
         }
 
-        if ($user->isProgramChair() && $document->department_id === $user->department_id) {
+        if ($user->isProgramChair() && $document->program_id === $user->program_id) {
             if ($document->status === DocumentStatus::Submitted) {
                 $actions[] = 'approve';
                 $actions[] = 'return_by_chair';

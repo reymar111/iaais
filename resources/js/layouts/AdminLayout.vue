@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Link, router, usePage } from '@inertiajs/vue3';
-import { ChevronDown, LayoutGrid, LogOut, Settings, Users } from 'lucide-vue-next';
+import { BookOpen, Building2, CalendarDays, ChevronDown, LayoutGrid, LogOut, Settings, Tag, Users } from 'lucide-vue-next';
 import { computed } from 'vue';
 import AppLogo from '@/components/AppLogo.vue';
 import FlashMessage from '@/components/FlashMessage.vue';
@@ -47,6 +47,26 @@ const navItems: NavItem[] = [
         title: 'User Management',
         href: admin.users.index.url(),
         icon: Users,
+    },
+    {
+        title: 'Departments',
+        href: admin.departments.index.url(),
+        icon: Building2,
+    },
+    {
+        title: 'Programs',
+        href: admin.programs.index.url(),
+        icon: BookOpen,
+    },
+    {
+        title: 'Academic Periods',
+        href: admin.academicPeriods.index.url(),
+        icon: CalendarDays,
+    },
+    {
+        title: 'Document Categories',
+        href: admin.documentCategories.index.url(),
+        icon: Tag,
     },
 ];
 </script>

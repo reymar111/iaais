@@ -6,7 +6,7 @@ use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreUserRequest;
 use App\Http\Requests\UpdateUserRequest;
-use App\Models\Department;
+use App\Models\Program;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Str;
@@ -17,33 +17,33 @@ class UserController extends Controller
 {
     public function index(): Response
     {
-        $users = User::with('department')
+        $users = User::with('program.department')
             ->when(request('search'), fn ($q, $s) => $q->where(function ($q) use ($s) {
                 $q->where('name', 'like', "%{$s}%")
                   ->orWhere('email', 'like', "%{$s}%");
             }))
             ->when(request('role'), fn ($q, $r) => $q->where('role', $r))
-            ->when(request('department_id'), fn ($q, $d) => $q->where('department_id', $d))
+            ->when(request('program_id'), fn ($q, $p) => $q->where('program_id', $p))
             ->orderBy('name')
             ->paginate(15)
             ->withQueryString();
 
         return Inertia::render('Admin/Users/Index', [
-            'users'       => $users,
-            'departments' => Department::orderBy('name')->get(['id', 'name', 'code']),
-            'roles'       => collect(UserRole::cases())->map(fn ($r) => [
+            'users'    => $users,
+            'programs' => Program::with('department')->orderBy('name')->get(['id', 'name', 'code', 'department_id']),
+            'roles'    => collect(UserRole::cases())->map(fn ($r) => [
                 'value' => $r->value,
                 'label' => $r->label(),
             ]),
-            'filters' => request()->only(['search', 'role', 'department_id']),
+            'filters' => request()->only(['search', 'role', 'program_id']),
         ]);
     }
 
     public function create(): Response
     {
         return Inertia::render('Admin/Users/Create', [
-            'departments' => Department::orderBy('name')->get(['id', 'name', 'code']),
-            'roles'       => collect(UserRole::cases())->map(fn ($r) => [
+            'programs' => Program::with('department')->orderBy('name')->get(['id', 'name', 'code', 'department_id']),
+            'roles'    => collect(UserRole::cases())->map(fn ($r) => [
                 'value' => $r->value,
                 'label' => $r->label(),
             ]),
@@ -54,8 +54,8 @@ class UserController extends Controller
     {
         $data = $request->validated();
 
-        if ($data['role'] === UserRole::Admin->value) {
-            $data['department_id'] = null;
+        if (in_array($data['role'], [UserRole::Admin->value, UserRole::Dean->value], true)) {
+            $data['program_id'] = null;
         }
 
         $user = User::create($data);
@@ -74,16 +74,16 @@ class UserController extends Controller
     public function show(User $user): Response
     {
         return Inertia::render('Admin/Users/Show', [
-            'user' => $user->load('department'),
+            'user' => $user->load('program.department'),
         ]);
     }
 
     public function edit(User $user): Response
     {
         return Inertia::render('Admin/Users/Edit', [
-            'user'        => $user->load('department'),
-            'departments' => Department::orderBy('name')->get(['id', 'name', 'code']),
-            'roles'       => collect(UserRole::cases())->map(fn ($r) => [
+            'user'     => $user->load('program.department'),
+            'programs' => Program::with('department')->orderBy('name')->get(['id', 'name', 'code', 'department_id']),
+            'roles'    => collect(UserRole::cases())->map(fn ($r) => [
                 'value' => $r->value,
                 'label' => $r->label(),
             ]),
@@ -94,8 +94,8 @@ class UserController extends Controller
     {
         $data = $request->validated();
 
-        if ($data['role'] === UserRole::Admin->value) {
-            $data['department_id'] = null;
+        if (in_array($data['role'], [UserRole::Admin->value, UserRole::Dean->value], true)) {
+            $data['program_id'] = null;
         }
 
         $user->update($data);

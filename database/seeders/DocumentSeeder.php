@@ -31,16 +31,16 @@ class DocumentSeeder extends Seeder
             ->first();
 
         $facultyUsers = User::where('role', UserRole::Faculty->value)
-            ->with('department')
+            ->with('program.department')
             ->get();
 
         foreach ($facultyUsers as $faculty) {
-            if (! $faculty->department) {
+            if (! $faculty->program) {
                 continue;
             }
 
             $chair = User::where('role', UserRole::ProgramChair->value)
-                ->where('department_id', $faculty->department_id)
+                ->where('program_id', $faculty->program_id)
                 ->first();
 
             $this->seedForFaculty($faculty, $chair);
@@ -51,8 +51,8 @@ class DocumentSeeder extends Seeder
 
     private function seedForFaculty(User $faculty, ?User $chair): void
     {
-        $dept = $faculty->department;
-        $code = $dept->code;
+        $program = $faculty->program;
+        $code    = $program->code;
 
         // Draft — not yet submitted
         $this->make($faculty, $chair, DocumentStatus::Draft, [
@@ -116,13 +116,13 @@ class DocumentSeeder extends Seeder
 
     private function make(User $faculty, ?User $chair, DocumentStatus $status, array $opts): void
     {
-        $dept     = $faculty->department;
+        $program  = $faculty->program;
         $category = $this->categories->get($opts['category']) ?? $this->categories->first();
         $period   = $opts['period'] ?? $this->activePeriod;
 
         $slug     = Str::slug($opts['title']);
         $fileName = $slug . '.pdf';
-        $filePath = "documents/{$dept->id}/{$period->school_year}/{$fileName}";
+        $filePath = "documents/{$program->id}/{$period->school_year}/{$fileName}";
 
         $currentHandler = $this->resolveHandler($status, $faculty, $chair);
 
@@ -130,7 +130,7 @@ class DocumentSeeder extends Seeder
             'title'              => $opts['title'],
             'description'        => $opts['description'] ?? null,
             'category_id'        => $category->id,
-            'department_id'      => $dept->id,
+            'program_id'         => $program->id,
             'academic_period_id' => $period->id,
             'file_path'          => $filePath,
             'file_name'          => $fileName,

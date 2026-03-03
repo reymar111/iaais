@@ -17,14 +17,14 @@ class StoreUserRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name'          => ['required', 'string', 'max:255'],
-            'email'         => ['required', 'email', 'max:255', 'unique:users,email'],
-            'password'      => ['required', Password::defaults()],
-            'role'          => ['required', Rule::enum(UserRole::class)],
-            'department_id' => [
-                Rule::requiredIf(fn () => $this->input('role') !== UserRole::Admin->value),
+            'name'       => ['required', 'string', 'max:255'],
+            'email'      => ['required', 'email', 'max:255', 'unique:users,email'],
+            'password'   => ['required', Password::defaults()],
+            'role'       => ['required', Rule::enum(UserRole::class)],
+            'program_id' => [
+                Rule::requiredIf(fn () => ! in_array($this->input('role'), [UserRole::Admin->value, UserRole::Dean->value], true)),
                 'nullable',
-                'exists:departments,id',
+                'exists:programs,id',
             ],
         ];
     }
@@ -32,7 +32,7 @@ class StoreUserRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'department_id.required' => 'A department is required for this role.',
+            'program_id.required' => 'A program is required for this role.',
         ];
     }
 }
