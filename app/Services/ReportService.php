@@ -39,13 +39,21 @@ class ReportService
         $pdf = Pdf::loadView("reports.{$type}", $data)->setPaper('a4', 'landscape');
         Storage::put($pdfPath, $pdf->output());
 
-        return GeneratedReport::create([
+        $report = GeneratedReport::create([
             'title'        => $this->buildTitle($type, $filters),
             'type'         => $type,
             'generated_by' => $user->id,
             'parameters'   => array_merge($filters, ['pdf_path' => $pdfPath]),
             'file_path'    => $xlsxPath,
         ]);
+
+        activity('report')
+            ->causedBy($user)
+            ->performedOn($report)
+            ->withProperties(['type' => $type, 'filters' => $filters])
+            ->log('generated');
+
+        return $report;
     }
 
     // ── Report data builders ──────────────────────────────────────────────────

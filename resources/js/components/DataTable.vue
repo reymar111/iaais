@@ -28,7 +28,7 @@ interface Paginator {
 
 defineProps<{
     columns: Column[];
-    paginator: Paginator;
+    paginator?: Paginator;
 }>();
 
 function navigate(url: string | null) {
@@ -52,8 +52,8 @@ function navigate(url: string | null) {
                     </tr>
                 </thead>
                 <tbody>
-                    <template v-if="paginator.data.length > 0">
-                        <slot :rows="paginator.data" />
+                    <template v-if="(paginator?.data?.length ?? 0) > 0">
+                        <slot :rows="paginator?.data ?? []" />
                     </template>
                     <tr v-else>
                         <td :colspan="columns.length" class="px-4 py-10 text-center text-sm text-muted-foreground">
@@ -67,19 +67,19 @@ function navigate(url: string | null) {
         <!-- Footer: summary + pagination -->
         <div class="flex items-center justify-between px-1">
             <p class="text-sm text-muted-foreground">
-                <template v-if="paginator.total > 0">
-                    Showing <span class="font-medium">{{ paginator.from }}</span>
-                    to <span class="font-medium">{{ paginator.to }}</span>
-                    of <span class="font-medium">{{ paginator.total }}</span> results
+                <template v-if="(paginator?.total ?? 0) > 0">
+                    Showing <span class="font-medium">{{ paginator?.from }}</span>
+                    to <span class="font-medium">{{ paginator?.to }}</span>
+                    of <span class="font-medium">{{ paginator?.total }}</span> results
                 </template>
                 <template v-else>
                     No results
                 </template>
             </p>
 
-            <div v-if="paginator.last_page > 1" class="flex gap-1">
+            <div v-if="(paginator?.last_page ?? 0) > 1" class="flex gap-1">
                 <button
-                    v-for="link in paginator.links"
+                    v-for="link in (paginator?.links ?? [])"
                     :key="link.label"
                     :disabled="!link.url"
                     :class="[

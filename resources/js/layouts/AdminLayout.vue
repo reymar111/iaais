@@ -3,8 +3,10 @@ import { Link, router, usePage } from '@inertiajs/vue3';
 import { ChevronDown, LayoutGrid, LogOut, Settings, Users } from 'lucide-vue-next';
 import { computed } from 'vue';
 import AppLogo from '@/components/AppLogo.vue';
+import FlashMessage from '@/components/FlashMessage.vue';
 import NavMain from '@/components/NavMain.vue';
 import UserInfo from '@/components/UserInfo.vue';
+import { Toaster } from '@/components/ui/sonner';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -133,5 +135,8 @@ const navItems: NavItem[] = [
                 <slot />
             </main>
         </SidebarInset>
+
+        <Toaster />
+        <FlashMessage />
     </SidebarProvider>
 </template>

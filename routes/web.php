@@ -7,6 +7,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DocumentCategoryController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\DocumentWorkflowController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ReportController;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Features;
@@ -46,13 +47,23 @@ Route::middleware(['auth', 'role:dean,program_chair,faculty'])
 Route::middleware(['auth', 'role:dean'])
     ->group(function () {
         Route::resource('reports', ReportController::class)
-            ->only(['index', 'create', 'store', 'show']);
+            ->only(['index', 'create', 'store', 'show', 'destroy']);
         Route::get('/reports/{report}/download', [ReportController::class, 'download'])
             ->name('reports.download');
         Route::resource('academic-periods', AcademicPeriodController::class);
         Route::resource('document-categories', DocumentCategoryController::class);
         Route::get('/activity-logs', [ActivityLogController::class, 'index'])
             ->name('activity-logs.index');
+    });
+
+// ── Notification routes (all authenticated users) ─────────────────────────────
+Route::middleware('auth')
+    ->prefix('notifications')
+    ->name('notifications.')
+    ->group(function () {
+        Route::get('/',              [NotificationController::class, 'index'])->name('index');
+        Route::post('/read-all',     [NotificationController::class, 'markAllRead'])->name('read-all');
+        Route::post('/{id}/read',    [NotificationController::class, 'markRead'])->name('read');
     });
 
 require __DIR__.'/settings.php';

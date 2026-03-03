@@ -7,6 +7,7 @@ use App\Enums\UserRole;
 use App\Models\Document;
 use App\Models\DocumentWorkflow;
 use App\Models\User;
+use App\Notifications\DocumentWorkflowNotification;
 use Illuminate\Support\Facades\DB;
 
 class DocumentWorkflowService
@@ -31,6 +32,13 @@ class DocumentWorkflowService
                 handlerId: $chair->id,
             );
         });
+
+        $chair->notify(new DocumentWorkflowNotification(
+            document: $document,
+            message: "{$user->name} submitted \"{$document->title}\" for your review.",
+            url: "/documents/{$document->id}/review",
+            actionType: 'submitted',
+        ));
     }
 
     /**
@@ -51,6 +59,14 @@ class DocumentWorkflowService
                 handlerId: $user->id, // Chair retains ownership for the transmit step
             );
         });
+
+        $faculty = User::find($document->uploaded_by);
+        $faculty?->notify(new DocumentWorkflowNotification(
+            document: $document,
+            message: "Your document \"{$document->title}\" was approved by {$user->name}.",
+            url: "/documents/{$document->id}",
+            actionType: 'approved',
+        ));
     }
 
     /**
@@ -72,6 +88,14 @@ class DocumentWorkflowService
                 remarks: $remarks,
             );
         });
+
+        $faculty = User::find($document->uploaded_by);
+        $faculty?->notify(new DocumentWorkflowNotification(
+            document: $document,
+            message: "{$user->name} returned \"{$document->title}\" with remarks.",
+            url: "/documents/{$document->id}/review",
+            actionType: 'returned_by_chair',
+        ));
     }
 
     /**
@@ -94,6 +118,13 @@ class DocumentWorkflowService
                 handlerId: $dean->id,
             );
         });
+
+        $dean->notify(new DocumentWorkflowNotification(
+            document: $document,
+            message: "{$user->name} transmitted \"{$document->title}\" for your review.",
+            url: "/documents/{$document->id}/review",
+            actionType: 'transmitted',
+        ));
     }
 
     /**
@@ -114,6 +145,14 @@ class DocumentWorkflowService
                 handlerId: null, // Finalized — no further handler needed
             );
         });
+
+        $chair = $this->requireProgramChair($document->department_id);
+        $chair->notify(new DocumentWorkflowNotification(
+            document: $document,
+            message: "The Dean accepted \"{$document->title}\".",
+            url: "/documents/{$document->id}",
+            actionType: 'accepted',
+        ));
     }
 
     /**
@@ -137,6 +176,13 @@ class DocumentWorkflowService
                 remarks: $remarks,
             );
         });
+
+        $chair->notify(new DocumentWorkflowNotification(
+            document: $document,
+            message: "The Dean returned \"{$document->title}\" with remarks.",
+            url: "/documents/{$document->id}/review",
+            actionType: 'returned_by_dean',
+        ));
     }
 
     /**
@@ -164,6 +210,13 @@ class DocumentWorkflowService
                 handlerId: $chair->id,
             );
         });
+
+        $chair->notify(new DocumentWorkflowNotification(
+            document: $document,
+            message: "{$user->name} resubmitted \"{$document->title}\" for your review.",
+            url: "/documents/{$document->id}/review",
+            actionType: 'resubmitted',
+        ));
     }
 
     // ── Private helpers ────────────────────────────────────────────────────────
@@ -193,6 +246,17 @@ class DocumentWorkflowService
             'acted_by'    => $actor->id,
             'remarks'     => $remarks,
         ]);
+
+        activity('document')
+            ->causedBy($actor)
+            ->performedOn($document)
+            ->withProperties([
+                'action'      => $action,
+                'from_status' => $fromStatus->value,
+                'to_status'   => $toStatus->value,
+                'remarks'     => $remarks,
+            ])
+            ->log($action);
     }
 
     /**

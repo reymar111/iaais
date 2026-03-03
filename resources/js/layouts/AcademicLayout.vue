@@ -11,8 +11,11 @@ import {
 } from 'lucide-vue-next';
 import { computed } from 'vue';
 import AppLogo from '@/components/AppLogo.vue';
+import FlashMessage from '@/components/FlashMessage.vue';
 import NavMain from '@/components/NavMain.vue';
+import NotificationBell from '@/components/NotificationBell.vue';
 import UserInfo from '@/components/UserInfo.vue';
+import { Toaster } from '@/components/ui/sonner';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -124,47 +127,52 @@ const navItems = computed((): NavItem[] => {
                     <SidebarTrigger class="-ml-1" />
                 </div>
 
-                <!-- User dropdown (right side) -->
-                <DropdownMenu>
-                    <DropdownMenuTrigger
-                        class="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
-                    >
-                        <div class="hidden text-right sm:grid">
-                            <span class="truncate text-sm font-medium leading-tight">{{ user?.name }}</span>
-                            <span class="truncate text-xs text-muted-foreground">{{ roleLabel }}</span>
-                        </div>
-                        <UserInfo :user="user" />
-                        <ChevronDown class="size-3.5 text-muted-foreground" />
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" class="min-w-56">
-                        <DropdownMenuLabel class="p-0 font-normal">
-                            <div class="flex items-center gap-2 px-2 py-1.5">
-                                <UserInfo :user="user" :show-email="true" />
+                <!-- Right-side header actions -->
+                <div class="flex items-center gap-1">
+                    <NotificationBell />
+
+                    <!-- User dropdown -->
+                    <DropdownMenu>
+                        <DropdownMenuTrigger
+                            class="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                            <div class="hidden text-right sm:grid">
+                                <span class="truncate text-sm font-medium leading-tight">{{ user?.name }}</span>
+                                <span class="truncate text-xs text-muted-foreground">{{ roleLabel }}</span>
                             </div>
-                        </DropdownMenuLabel>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuGroup>
+                            <UserInfo :user="user" />
+                            <ChevronDown class="size-3.5 text-muted-foreground" />
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" class="min-w-56">
+                            <DropdownMenuLabel class="p-0 font-normal">
+                                <div class="flex items-center gap-2 px-2 py-1.5">
+                                    <UserInfo :user="user" :show-email="true" />
+                                </div>
+                            </DropdownMenuLabel>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuGroup>
+                                <DropdownMenuItem as-child>
+                                    <Link :href="edit()" class="flex w-full cursor-pointer items-center">
+                                        <Settings class="mr-2 size-4" />
+                                        Settings
+                                    </Link>
+                                </DropdownMenuItem>
+                            </DropdownMenuGroup>
+                            <DropdownMenuSeparator />
                             <DropdownMenuItem as-child>
-                                <Link :href="edit()" class="flex w-full cursor-pointer items-center">
-                                    <Settings class="mr-2 size-4" />
-                                    Settings
+                                <Link
+                                    :href="logout()"
+                                    as="button"
+                                    class="flex w-full cursor-pointer items-center"
+                                    @click="router.flushAll()"
+                                >
+                                    <LogOut class="mr-2 size-4" />
+                                    Log out
                                 </Link>
                             </DropdownMenuItem>
-                        </DropdownMenuGroup>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem as-child>
-                            <Link
-                                :href="logout()"
-                                as="button"
-                                class="flex w-full cursor-pointer items-center"
-                                @click="router.flushAll()"
-                            >
-                                <LogOut class="mr-2 size-4" />
-                                Log out
-                            </Link>
-                        </DropdownMenuItem>
-                    </DropdownMenuContent>
-                </DropdownMenu>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                </div>
             </header>
 
             <!-- Page content -->
@@ -172,5 +180,8 @@ const navItems = computed((): NavItem[] => {
                 <slot />
             </main>
         </SidebarInset>
+
+        <Toaster />
+        <FlashMessage />
     </SidebarProvider>
 </template>

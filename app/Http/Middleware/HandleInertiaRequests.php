@@ -55,6 +55,9 @@ class HandleInertiaRequests extends Middleware
                 }
                 return 0;
             },
+            'unreadNotificationCount' => function () use ($request): int {
+                return $request->user()?->unreadNotifications()->count() ?? 0;
+            },
         ];
     }
 }

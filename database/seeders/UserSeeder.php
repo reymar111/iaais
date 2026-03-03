@@ -55,6 +55,16 @@ class UserSeeder extends Seeder
                 'email'         => 'chair.bsba@slcb.edu.ph',
                 'department_id' => $bsba?->id,
             ],
+            [
+                'name'          => 'Lourdes Bautista',
+                'email'         => 'chair.bsed@slcb.edu.ph',
+                'department_id' => $bsed?->id,
+            ],
+            [
+                'name'          => 'Rodrigo Castillo',
+                'email'         => 'chair.bscrim@slcb.edu.ph',
+                'department_id' => $bscrim?->id,
+            ],
         ];
 
         foreach ($chairs as $data) {
@@ -73,6 +83,7 @@ class UserSeeder extends Seeder
 
         // ── Faculty ────────────────────────────────────────────────────────────
         $faculty = [
+            // BSIT
             [
                 'name'          => 'Ana Dela Cruz',
                 'email'         => 'faculty1.bsit@slcb.edu.ph',
@@ -83,14 +94,37 @@ class UserSeeder extends Seeder
                 'email'         => 'faculty2.bsit@slcb.edu.ph',
                 'department_id' => $bsit?->id,
             ],
+            // BSBA
+            [
+                'name'          => 'Luisa Fernandez',
+                'email'         => 'faculty1.bsba@slcb.edu.ph',
+                'department_id' => $bsba?->id,
+            ],
+            [
+                'name'          => 'Ramon Garcia',
+                'email'         => 'faculty2.bsba@slcb.edu.ph',
+                'department_id' => $bsba?->id,
+            ],
+            // BSED
             [
                 'name'          => 'Rosa Mendoza',
                 'email'         => 'faculty1.bsed@slcb.edu.ph',
                 'department_id' => $bsed?->id,
             ],
             [
+                'name'          => 'Elena Torres',
+                'email'         => 'faculty2.bsed@slcb.edu.ph',
+                'department_id' => $bsed?->id,
+            ],
+            // BSCRIM
+            [
                 'name'          => 'Carlos Villanueva',
                 'email'         => 'faculty1.bscrim@slcb.edu.ph',
+                'department_id' => $bscrim?->id,
+            ],
+            [
+                'name'          => 'Dante Pascual',
+                'email'         => 'faculty2.bscrim@slcb.edu.ph',
                 'department_id' => $bscrim?->id,
             ],
         ];

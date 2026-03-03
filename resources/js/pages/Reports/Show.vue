@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { router } from '@inertiajs/vue3';
-import { ArrowLeft, Download, FileBarChart2 } from 'lucide-vue-next';
+import { ArrowLeft, Download, FileBarChart2, Trash2 } from 'lucide-vue-next';
 import AcademicLayout from '@/layouts/AcademicLayout.vue';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -21,7 +21,16 @@ interface ReportDetail {
     download_pdf_url: string;
 }
 
-defineProps<{ report: ReportDetail }>();
+const props = defineProps<{ report: ReportDetail }>();
+
+function deleteReport() {
+    if (!window.confirm(`Delete "${props.report.title}"? This will also remove the generated files and cannot be undone.`)) {
+        return;
+    }
+    router.delete(`/reports/${props.report.id}`, {
+        onSuccess: () => router.get(reports.index.url()),
+    });
+}
 </script>
 
 <template>
@@ -50,6 +59,10 @@ defineProps<{ report: ReportDetail }>();
                             <Download class="mr-1.5 size-4" />
                             Download PDF
                         </a>
+                    </Button>
+                    <Button variant="outline" size="sm" class="text-destructive hover:text-destructive hover:bg-destructive/10 border-destructive/30" @click="deleteReport">
+                        <Trash2 class="mr-1.5 size-4" />
+                        Delete
                     </Button>
                 </div>
             </div>

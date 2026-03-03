@@ -14,6 +14,7 @@ class DatabaseSeeder extends Seeder
             DocumentCategorySeeder::class,
             AcademicPeriodSeeder::class,
             UserSeeder::class,
+            DocumentSeeder::class,            // Sample documents with workflow history
         ]);
     }
 }

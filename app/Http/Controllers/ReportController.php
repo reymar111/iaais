@@ -94,6 +94,24 @@ class ReportController extends Controller
         ]);
     }
 
+    public function destroy(GeneratedReport $report): RedirectResponse
+    {
+        if (Storage::exists($report->file_path)) {
+            Storage::delete($report->file_path);
+        }
+
+        $pdfPath = $report->parameters['pdf_path'] ?? null;
+        if ($pdfPath && Storage::exists($pdfPath)) {
+            Storage::delete($pdfPath);
+        }
+
+        $report->delete();
+
+        return redirect()
+            ->route('reports.index')
+            ->with('success', 'Report deleted successfully.');
+    }
+
     public function download(GeneratedReport $report, Request $request): BinaryFileResponse
     {
         $format = $request->query('format', 'excel');

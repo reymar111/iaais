@@ -36,33 +36,39 @@ const emit = defineEmits<{
     change: [filters: Filters];
 }>();
 
+const ALL = 'all';
+
 const search     = ref(props.filters.search ?? '');
-const categoryId = ref(props.filters.category_id ?? '');
-const periodId   = ref(props.filters.academic_period_id ?? '');
-const deptId     = ref(props.filters.department_id ?? '');
-const status     = ref(props.filters.status ?? '');
+const categoryId = ref(props.filters.category_id ?? ALL);
+const periodId   = ref(props.filters.academic_period_id ?? ALL);
+const deptId     = ref(props.filters.department_id ?? ALL);
+const status     = ref(props.filters.status ?? ALL);
 
 const showDepts = computed(() => (props.departments?.length ?? 0) > 0);
 const hasFilters = computed(() =>
-    !!(search.value || categoryId.value || periodId.value || deptId.value || status.value),
+    !!(search.value || categoryId.value !== ALL || periodId.value !== ALL || deptId.value !== ALL || status.value !== ALL),
 );
+
+function toFilter(val: string): string | null {
+    return val === ALL ? null : val;
+}
 
 function emitChange() {
     emit('change', {
         search:             search.value || null,
-        category_id:        categoryId.value || null,
-        academic_period_id: periodId.value || null,
-        department_id:      deptId.value || null,
-        status:             status.value || null,
+        category_id:        toFilter(categoryId.value),
+        academic_period_id: toFilter(periodId.value),
+        department_id:      toFilter(deptId.value),
+        status:             toFilter(status.value),
     });
 }
 
 function resetFilters() {
     search.value     = '';
-    categoryId.value = '';
-    periodId.value   = '';
-    deptId.value     = '';
-    status.value     = '';
+    categoryId.value = ALL;
+    periodId.value   = ALL;
+    deptId.value     = ALL;
+    status.value     = ALL;
     emitChange();
 }
 
@@ -93,7 +99,7 @@ watch([categoryId, periodId, deptId, status], emitChange);
                 <SelectValue placeholder="All categories" />
             </SelectTrigger>
             <SelectContent>
-                <SelectItem value="">All categories</SelectItem>
+                <SelectItem :value="ALL">All categories</SelectItem>
                 <SelectItem v-for="cat in categories" :key="cat.id" :value="String(cat.id)">
                     {{ cat.label }}
                 </SelectItem>
@@ -106,7 +112,7 @@ watch([categoryId, periodId, deptId, status], emitChange);
                 <SelectValue placeholder="All periods" />
             </SelectTrigger>
             <SelectContent>
-                <SelectItem value="">All periods</SelectItem>
+                <SelectItem :value="ALL">All periods</SelectItem>
                 <SelectItem v-for="period in academicPeriods" :key="period.id" :value="String(period.id)">
                     {{ period.label }}
                 </SelectItem>
@@ -119,7 +125,7 @@ watch([categoryId, periodId, deptId, status], emitChange);
                 <SelectValue placeholder="All departments" />
             </SelectTrigger>
             <SelectContent>
-                <SelectItem value="">All departments</SelectItem>
+                <SelectItem :value="ALL">All departments</SelectItem>
                 <SelectItem v-for="dept in departments" :key="dept.id" :value="String(dept.id)">
                     {{ dept.label }}
                 </SelectItem>
@@ -132,7 +138,7 @@ watch([categoryId, periodId, deptId, status], emitChange);
                 <SelectValue placeholder="All statuses" />
             </SelectTrigger>
             <SelectContent>
-                <SelectItem value="">All statuses</SelectItem>
+                <SelectItem :value="ALL">All statuses</SelectItem>
                 <SelectItem v-for="s in statuses" :key="s.id" :value="String(s.id)">
                     {{ s.label }}
                 </SelectItem>
