@@ -7,7 +7,7 @@ import DataTable from '@/components/DataTable.vue';
 import SearchFilter from '@/components/SearchFilter.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
 import { Button } from '@/components/ui/button';
-import documents from '@/routes/documents';
+import documentRoutes from '@/routes/documents';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -112,13 +112,13 @@ function handleFilterChange(filters: Record<string, string | null | undefined>) 
         if (!value) continue;
         params[key === 'department_id' ? 'program_id' : key] = value;
     }
-    router.get(documents.index.url(), params, { preserveState: true, replace: true });
+    router.get(documentRoutes.index.url(), params, { preserveState: true, replace: true });
 }
 
 // ── Row navigation ────────────────────────────────────────────────────────────
 
 function goToDocument(id: number) {
-    router.get(documents.show.url(id));
+    router.get(documentRoutes.show.url(id));
 }
 </script>
 
@@ -133,7 +133,7 @@ function goToDocument(id: number) {
                     <p class="text-sm text-muted-foreground">{{ pageSubtitle }}</p>
                 </div>
                 <Button v-if="canUpload" as-child>
-                    <Link :href="documents.create.url()">
+                    <Link :href="documentRoutes.create.url()">
                         <UploadCloud class="mr-2 size-4" />
                         Upload Document
                     </Link>

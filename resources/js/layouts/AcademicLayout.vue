@@ -51,7 +51,7 @@ const pendingReviewCount = computed(() => (page.props.pendingReviewCount as numb
 
 // Human-readable role labels
 const roleLabels: Record<string, string> = {
-    admin: 'ACTIS / Admin',
+    admin: 'ACUTIS / Admin',
     dean: 'Dean',
     program_chair: 'Program Chair',
     faculty: 'Faculty',
@@ -115,7 +115,7 @@ const navItems = computed((): NavItem[] => {
             <!-- Footer -->
             <SidebarFooter>
                 <div class="px-3 py-2 text-xs text-sidebar-foreground/40 group-data-[collapsible=icon]:hidden">
-                    IAAIS — Saint Louis College
+                    Saint Louis College of Bulanao
                 </div>
             </SidebarFooter>
         </Sidebar>
@@ -125,6 +125,7 @@ const navItems = computed((): NavItem[] => {
             <header class="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-sidebar-border/70 px-4 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
                 <div class="flex items-center gap-2">
                     <SidebarTrigger class="-ml-1" />
+                    Integrated Academic Affairs Information System
                 </div>
 
                 <!-- Right-side header actions -->

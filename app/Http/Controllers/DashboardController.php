@@ -123,7 +123,7 @@ class DashboardController extends Controller
                 'created_at'     => $w->created_at->diffForHumans(),
             ]);
 
-        // Bar chart: doc counts per program for the active semester
+        // Bar charts: doc counts per program & per department for the active semester
         $semesterCounts = $activePeriod
             ? Document::where('academic_period_id', $activePeriod->id)
                 ->groupBy('program_id')
@@ -135,6 +135,13 @@ class DashboardController extends Controller
             'name'  => $p->code,
             'label' => $p->name,
             'count' => (int) ($semesterCounts->get($p->id, 0)),
+        ]);
+
+        // Aggregate program counts up to their parent department
+        $byDepartment = Department::with('programs')->orderBy('code')->get()->map(fn (Department $d) => [
+            'name'  => $d->code,
+            'label' => $d->name,
+            'count' => $d->programs->sum(fn (Program $p) => (int) ($semesterCounts->get($p->id, 0))),
         ]);
 
         return Inertia::render('Dashboard/DeanDashboard', [
@@ -149,6 +156,7 @@ class DashboardController extends Controller
                 'submitted_faculty' => $submittedFaculty,
             ],
             'recentActivity' => $recentActivity,
+            'byDepartment'   => $byDepartment,
             'byProgram'      => $byProgram,
             'activePeriod'   => $activePeriod?->full_label ?? 'No active period',
         ]);

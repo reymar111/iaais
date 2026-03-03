@@ -38,7 +38,7 @@ defineProps<{
 }>();
 
 const roleCards = [
-    { key: 'admin',         label: 'ACTIS / Admin',  icon: ShieldCheck,    color: 'text-violet-600'  },
+    { key: 'admin',         label: 'ACUTIS / Admin',  icon: ShieldCheck,    color: 'text-violet-600'  },
     { key: 'dean',          label: 'Dean',            icon: GraduationCap,  color: 'text-blue-600'    },
     { key: 'program_chair', label: 'Program Chair',   icon: Briefcase,      color: 'text-amber-600'   },
     { key: 'faculty',       label: 'Faculty',         icon: BookOpen,       color: 'text-emerald-600' },

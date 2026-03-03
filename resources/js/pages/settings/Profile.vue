@@ -125,7 +125,7 @@ const user = computed(() => page.props.auth.user);
                 </Form>
             </div>
 
-            <DeleteUser />
+            <!-- <DeleteUser /> -->
         </SettingsLayout>
     </AppLayout>
 </template>

@@ -37,9 +37,9 @@ class DocumentReportExport implements WithMultipleSheets
                 collect($this->data['by_category'])->map(fn ($r) => [$r['name'], $r['count']]),
             ),
             new SimpleSheet(
-                'By Department',
-                ['Department', 'Count'],
-                collect($this->data['by_department'])->map(fn ($r) => [$r['name'], $r['count']]),
+                'By Program',
+                ['Program', 'Count'],
+                collect($this->data['by_program'])->map(fn ($r) => [$r['name'], $r['count']]),
             ),
         ];
     }

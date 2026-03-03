@@ -58,39 +58,50 @@ const props = defineProps<{
     stats: Stats;
     recentActivity: ActivityItem[];
     byDepartment: DeptBar[];
+    byProgram: DeptBar[];
     activePeriod: string;
 }>();
 
-// ── Chart ──────────────────────────────────────────────────────────────────────
+// ── Charts ─────────────────────────────────────────────────────────────────────
 
-const chartData = computed(() => ({
-    labels: props.byDepartment.map((d) => d.name),
-    datasets: [
-        {
-            label: 'Documents',
-            data: props.byDepartment.map((d) => d.count),
-            backgroundColor: '#3b82f6',
-            borderRadius: 4,
-        },
-    ],
-}));
+function makeChartData(items: DeptBar[], color: string) {
+    return computed(() => ({
+        labels: items.map((d: DeptBar) => d.name),
+        datasets: [
+            {
+                label: 'Documents',
+                data: items.map((d: DeptBar) => d.count),
+                backgroundColor: color,
+                borderRadius: 4,
+            },
+        ],
+    }));
+}
 
-const chartOptions = {
-    responsive: true,
-    maintainAspectRatio: false,
-    plugins: {
-        legend: { display: false },
-        tooltip: {
-            callbacks: {
-                title: (ctx: { dataIndex: number; label: string }[]) =>
-                    props.byDepartment[ctx[0].dataIndex]?.label ?? ctx[0].label,
+function makeChartOptions(items: DeptBar[]) {
+    return {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: { display: false },
+            tooltip: {
+                callbacks: {
+                    title: (ctx: { dataIndex: number; label: string }[]) =>
+                        items[ctx[0].dataIndex]?.label ?? ctx[0].label,
+                },
             },
         },
-    },
-    scales: {
-        y: { beginAtZero: true, ticks: { precision: 0 } },
-    },
-};
+        scales: {
+            y: { beginAtZero: true, ticks: { precision: 0 } },
+        },
+    };
+}
+
+const deptChartData    = makeChartData(props.byDepartment, '#6366f1');
+const deptChartOptions = makeChartOptions(props.byDepartment);
+
+const programChartData    = makeChartData(props.byProgram, '#3b82f6');
+const programChartOptions = makeChartOptions(props.byProgram);
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
 
@@ -226,12 +237,25 @@ function actionBadgeClass(action: string): string {
                     </CardHeader>
                     <CardContent>
                         <div style="height: 200px">
-                            <Bar :data="chartData" :options="chartOptions" />
+                            <Bar :data="deptChartData" :options="deptChartOptions" />
                         </div>
                     </CardContent>
                 </Card>
 
             </div>
+
+            <!-- Program chart row -->
+            <Card>
+                <CardHeader class="pb-3">
+                    <CardTitle class="text-base">Documents per Program</CardTitle>
+                    <p class="text-xs text-muted-foreground">Current semester only</p>
+                </CardHeader>
+                <CardContent>
+                    <div style="height: 220px">
+                        <Bar :data="programChartData" :options="programChartOptions" />
+                    </div>
+                </CardContent>
+            </Card>
 
             <!-- Recent Activity -->
             <Card>

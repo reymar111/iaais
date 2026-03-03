@@ -310,7 +310,7 @@ class DocumentController extends Controller
         return $actions;
     }
 
-    public function preview(Document $document): \Illuminate\Http\Response
+    public function preview(Document $document): BinaryFileResponse
     {
         abort_if(! Storage::exists($document->file_path), 404, 'File not found.');
 

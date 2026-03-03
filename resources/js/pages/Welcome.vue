@@ -102,7 +102,7 @@ defineProps<{
                             required
                             autofocus
                             autocomplete="email"
-                            placeholder="you@slcb.edu.ph"
+                            placeholder="email@slcb.edu.ph"
                         />
                         <InputError :message="errors.email" />
                     </div>
@@ -110,13 +110,13 @@ defineProps<{
                     <div class="grid gap-2">
                         <div class="flex items-center justify-between">
                             <Label for="password">Password</Label>
-                            <a
+                            <!-- <a
                                 v-if="canResetPassword"
                                 :href="request()"
                                 class="text-xs text-muted-foreground underline-offset-4 hover:underline"
                             >
                                 Forgot password?
-                            </a>
+                            </a> -->
                         </div>
                         <Input
                             id="password"

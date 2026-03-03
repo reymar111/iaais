@@ -95,14 +95,14 @@ function goToIndex() {
                             <div class="flex flex-col gap-1.5">
                                 <Label>Academic Period</Label>
                                 <Select
-                                    :model-value="form.filters.academic_period_id?.toString() ?? ''"
-                                    @update:model-value="form.filters.academic_period_id = $event ? Number($event) : null"
+                                    :model-value="form.filters.academic_period_id?.toString() ?? 'all'"
+                                    @update:model-value="form.filters.academic_period_id = ($event && $event !== 'all') ? Number($event) : null"
                                 >
                                     <SelectTrigger>
                                         <SelectValue placeholder="All periods" />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value="">All periods</SelectItem>
+                                        <SelectItem value="all">All periods</SelectItem>
                                         <SelectItem
                                             v-for="p in academicPeriods"
                                             :key="p.id"
@@ -118,14 +118,14 @@ function goToIndex() {
                             <div class="flex flex-col gap-1.5">
                                 <Label>Department</Label>
                                 <Select
-                                    :model-value="form.filters.department_id?.toString() ?? ''"
-                                    @update:model-value="form.filters.department_id = $event ? Number($event) : null"
+                                    :model-value="form.filters.department_id?.toString() ?? 'all'"
+                                    @update:model-value="form.filters.department_id = ($event && $event !== 'all') ? Number($event) : null"
                                 >
                                     <SelectTrigger>
                                         <SelectValue placeholder="All departments" />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value="">All departments</SelectItem>
+                                        <SelectItem value="all">All departments</SelectItem>
                                         <SelectItem
                                             v-for="d in departments"
                                             :key="d.id"
@@ -141,14 +141,14 @@ function goToIndex() {
                             <div class="flex flex-col gap-1.5">
                                 <Label>Document Category</Label>
                                 <Select
-                                    :model-value="form.filters.document_category_id?.toString() ?? ''"
-                                    @update:model-value="form.filters.document_category_id = $event ? Number($event) : null"
+                                    :model-value="form.filters.document_category_id?.toString() ?? 'all'"
+                                    @update:model-value="form.filters.document_category_id = ($event && $event !== 'all') ? Number($event) : null"
                                 >
                                     <SelectTrigger>
                                         <SelectValue placeholder="All categories" />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value="">All categories</SelectItem>
+                                        <SelectItem value="all">All categories</SelectItem>
                                         <SelectItem
                                             v-for="c in categories"
                                             :key="c.id"

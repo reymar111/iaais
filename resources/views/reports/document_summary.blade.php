@@ -44,11 +44,11 @@
     </tbody>
 </table>
 
-<h2>By Department</h2>
+<h2>By Program</h2>
 <table>
-    <thead><tr><th>Department</th><th>Count</th></tr></thead>
+    <thead><tr><th>Program</th><th>Count</th></tr></thead>
     <tbody>
-        @foreach($by_department as $row)
+        @foreach($by_program as $row)
         <tr><td>{{ $row['name'] }}</td><td>{{ $row['count'] }}</td></tr>
         @endforeach
     </tbody>

@@ -69,7 +69,7 @@ const roleFilter = ref(props.filters.role ?? '');
 const deptFilter = ref(props.filters.department_id ?? '');
 
 const roleLabels: Record<string, string> = {
-    admin: 'ACTIS / Admin',
+    admin: 'ACUTIS / Admin',
     dean: 'Dean',
     program_chair: 'Program Chair',
     faculty: 'Faculty',
