@@ -22,7 +22,7 @@ class ProgramSeeder extends Seeder
         foreach ($programs as $data) {
             Program::firstOrCreate(
                 ['code' => $data['code']],
-                ['name' => $data['name'], 'department_id' => $cas->id]
+                ['name' => $data['name'], 'department_id' => 1]
             );
         }
     }
