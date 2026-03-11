@@ -1,19 +1,12 @@
 <script setup lang="ts">
-import { Link, router, usePage } from '@inertiajs/vue3';
+import { Link, router } from '@inertiajs/vue3';
 import { PlusIcon, SearchIcon, RotateCcw, UserX, KeyRound } from 'lucide-vue-next';
 import { ref, watch } from 'vue';
-import AdminLayout from '@/layouts/AdminLayout.vue';
 import DataTable from '@/components/DataTable.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
+import AdminLayout from '@/layouts/AdminLayout.vue';
 import admin from '@/routes/admin';
 
 interface Department {
@@ -60,9 +53,6 @@ const props = defineProps<{
     roles: Role[];
     filters: { search?: string; role?: string; department_id?: string };
 }>();
-
-const page = usePage();
-const flash = page.props.flash;
 
 const search = ref(props.filters.search ?? '');
 const roleFilter = ref(props.filters.role ?? '');
@@ -139,20 +129,6 @@ const columns = [
                 </Button>
             </div>
 
-            <!-- Flash messages -->
-            <div
-                v-if="flash?.success"
-                class="rounded-md border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800"
-            >
-                {{ flash.success }}
-            </div>
-            <div
-                v-if="flash?.error"
-                class="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
-            >
-                {{ flash.error }}
-            </div>
-
             <!-- Filters -->
             <div class="flex flex-wrap items-center gap-3">
                 <div class="relative flex-1 min-w-48">
@@ -164,29 +140,25 @@ const columns = [
                     />
                 </div>
 
-                <Select v-model="roleFilter">
-                    <SelectTrigger class="w-44">
-                        <SelectValue placeholder="All roles" />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="">All roles</SelectItem>
-                        <SelectItem v-for="role in roles" :key="role.value" :value="role.value">
-                            {{ role.label }}
-                        </SelectItem>
-                    </SelectContent>
-                </Select>
+                <select
+                    v-model="roleFilter"
+                    class="flex h-10 w-44 rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+                >
+                    <option value="">All roles</option>
+                    <option v-for="role in roles" :key="role.value" :value="role.value">
+                        {{ role.label }}
+                    </option>
+                </select>
 
-                <Select v-model="deptFilter">
-                    <SelectTrigger class="w-52">
-                        <SelectValue placeholder="All departments" />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="">All departments</SelectItem>
-                        <SelectItem v-for="dept in departments" :key="dept.id" :value="String(dept.id)">
-                            {{ dept.code }} — {{ dept.name }}
-                        </SelectItem>
-                    </SelectContent>
-                </Select>
+                <select
+                    v-model="deptFilter"
+                    class="flex h-10 w-52 rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+                >
+                    <option value="">All departments</option>
+                    <option v-for="dept in departments" :key="dept.id" :value="String(dept.id)">
+                        {{ dept.code }} — {{ dept.name }}
+                    </option>
+                </select>
 
                 <Button
                     v-if="search || roleFilter || deptFilter"

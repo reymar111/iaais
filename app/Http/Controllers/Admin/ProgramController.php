@@ -57,8 +57,7 @@ class ProgramController extends Controller
             ->performedOn($program)
             ->log('Program created');
 
-        return redirect()->route('admin.programs.index')
-            ->with('success', "Program \"{$program->name}\" has been created.");
+        return redirect()->route('admin.programs.index');
     }
 
     public function edit(Program $program): Response
@@ -85,8 +84,7 @@ class ProgramController extends Controller
             ->performedOn($program)
             ->log('Program updated');
 
-        return redirect()->route('admin.programs.index')
-            ->with('success', "Program \"{$program->name}\" has been updated.");
+        return back();
     }
 
     public function destroy(Program $program): RedirectResponse
@@ -102,7 +100,6 @@ class ProgramController extends Controller
 
         $program->delete();
 
-        return redirect()->route('admin.programs.index')
-            ->with('success', "Program \"{$program->name}\" has been deleted.");
+        return redirect()->route('admin.programs.index');
     }
 }

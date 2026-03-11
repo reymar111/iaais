@@ -11,9 +11,8 @@ class AcademicPeriodSeeder extends Seeder
     public function run(): void
     {
         $periods = [
-            ['school_year' => '2024-2025', 'semester' => Semester::First,  'is_active' => false],
-            ['school_year' => '2024-2025', 'semester' => Semester::Second, 'is_active' => false],
             ['school_year' => '2025-2026', 'semester' => Semester::First,  'is_active' => true],
+            ['school_year' => '2025-2026', 'semester' => Semester::Second, 'is_active' => false],
         ];
 
         foreach ($periods as $data) {

@@ -12,10 +12,6 @@ class UserSeeder extends Seeder
 {
     public function run(): void
     {
-        $bsit   = Program::where('code', 'BSIT')->first();
-        $bsba   = Program::where('code', 'BSBA')->first();
-        $bsed   = Program::where('code', 'BSED')->first();
-        $bscrim = Program::where('code', 'BSCRIM')->first();
 
         // ── Admin ──────────────────────────────────────────────────────────────
         $admin = User::firstOrCreate(
@@ -45,10 +41,15 @@ class UserSeeder extends Seeder
 
         // ── Program Chairs ─────────────────────────────────────────────────────
         $chairs = [
-            ['name' => 'Maria Santos',    'email' => 'chair.bsit@slcb.edu.ph',   'program_id' => $bsit?->id],
-            ['name' => 'Jose Reyes',      'email' => 'chair.bsba@slcb.edu.ph',   'program_id' => $bsba?->id],
-            ['name' => 'Lourdes Bautista','email' => 'chair.bsed@slcb.edu.ph',   'program_id' => $bsed?->id],
-            ['name' => 'Rodrigo Castillo','email' => 'chair.bscrim@slcb.edu.ph', 'program_id' => $bscrim?->id],
+            ['name' => 'AB-ENG Chair', 'email' => 'abeng_chair@slcb.edu.ph',   'program_id' => 1],
+            ['name' => 'AB-POLSCI Chair', 'email' => 'abpolsci_chair@slcb.edu.ph',   'program_id' => 2],
+            ['name' => 'BSED Chair', 'email' => 'bsed_chair@slcb.edu.ph',   'program_id' => 3],
+            ['name' => 'BEED Chair', 'email' => 'beed_chair@slcb.edu.ph',   'program_id' => 4],
+            ['name' => 'UE Chair', 'email' => 'ue_chair@slcb.edu.ph',   'program_id' => 5],
+            ['name' => 'BSIT Chair', 'email' => 'bsit_chair@slcb.edu.ph',   'program_id' => 6],
+            ['name' => 'BSCRIM Chair', 'email' => 'bscrim_chair@slcb.edu.ph',   'program_id' => 7],
+            ['name' => 'MAED Chair', 'email' => 'maed_chair@slcb.edu.ph',   'program_id' => 8],
+            ['name' => 'MPA Chair', 'email' => 'mpa_chair@slcb.edu.ph',   'program_id' => 9],
         ];
 
         foreach ($chairs as $data) {
@@ -67,18 +68,24 @@ class UserSeeder extends Seeder
 
         // ── Faculty ────────────────────────────────────────────────────────────
         $faculty = [
-            // BSIT
-            ['name' => 'Ana Dela Cruz',    'email' => 'faculty1.bsit@slcb.edu.ph',   'program_id' => $bsit?->id],
-            ['name' => 'Pedro Aquino',      'email' => 'faculty2.bsit@slcb.edu.ph',   'program_id' => $bsit?->id],
-            // BSBA
-            ['name' => 'Luisa Fernandez',  'email' => 'faculty1.bsba@slcb.edu.ph',   'program_id' => $bsba?->id],
-            ['name' => 'Ramon Garcia',      'email' => 'faculty2.bsba@slcb.edu.ph',   'program_id' => $bsba?->id],
-            // BSED
-            ['name' => 'Rosa Mendoza',      'email' => 'faculty1.bsed@slcb.edu.ph',   'program_id' => $bsed?->id],
-            ['name' => 'Elena Torres',      'email' => 'faculty2.bsed@slcb.edu.ph',   'program_id' => $bsed?->id],
-            // BSCRIM
-            ['name' => 'Carlos Villanueva','email' => 'faculty1.bscrim@slcb.edu.ph', 'program_id' => $bscrim?->id],
-            ['name' => 'Dante Pascual',    'email' => 'faculty2.bscrim@slcb.edu.ph', 'program_id' => $bscrim?->id],
+            ['name' => 'AB-ENG Faculty 1', 'email' => 'abeng_faculty1@slcb.edu.ph',   'program_id' => 1],
+            ['name' => 'AB-ENG Faculty 2', 'email' => 'abeng_faculty2@slcb.edu.ph',   'program_id' => 1],
+            ['name' => 'AB-POLSCI Faculty 1', 'email' => 'abpolsci_faculty1@slcb.edu.ph',   'program_id' => 2],
+            ['name' => 'AB-POLSCI Faculty 2', 'email' => 'abpolsci_faculty2@slcb.edu.ph',   'program_id' => 2],
+            ['name' => 'BSED Faculty 1', 'email' => 'bsed_faculty1@slcb.edu.ph',   'program_id' => 3],
+            ['name' => 'BSED Faculty 2', 'email' => 'bsed_faculty2@slcb.edu.ph',   'program_id' => 3],
+            ['name' => 'BEED Faculty 1', 'email' => 'beed_faculty1@slcb.edu.ph',   'program_id' => 4],
+            ['name' => 'BEED Faculty 2', 'email' => 'beed_faculty2@slcb.edu.ph',   'program_id' => 4],
+            ['name' => 'UE Faculty 1', 'email' => 'ue_faculty1@slcb.edu.ph',   'program_id' => 5],
+            ['name' => 'UE Faculty 2', 'email' => 'ue_faculty2@slcb.edu.ph',   'program_id' => 5],
+            ['name' => 'BSIT Faculty 1', 'email' => 'bsit_faculty1@slcb.edu.ph',   'program_id' => 6],
+            ['name' => 'BSIT Faculty 2', 'email' => 'bsit_faculty2@slcb.edu.ph',   'program_id' => 6],
+            ['name' => 'BSCRIM Faculty 1', 'email' => 'bscrim_faculty1@slcb.edu.ph',   'program_id' => 7],
+            ['name' => 'BSCRIM Faculty 2', 'email' => 'bscrim_faculty2@slcb.edu.ph',   'program_id' => 7],
+            ['name' => 'MAED Faculty 1', 'email' => 'maed_faculty1@slcb.edu.ph',   'program_id' => 8],
+            ['name' => 'MAED Faculty 2', 'email' => 'maed_faculty2@slcb.edu.ph',   'program_id' => 8],
+            ['name' => 'MPA Faculty 1', 'email' => 'mpa_faculty1@slcb.edu.ph',   'program_id' => 9],
+            ['name' => 'MPA Faculty 2', 'email' => 'mpa_faculty2@slcb.edu.ph',   'program_id' => 9],
         ];
 
         foreach ($faculty as $data) {

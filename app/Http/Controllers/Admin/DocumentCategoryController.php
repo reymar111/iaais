@@ -50,8 +50,7 @@ class DocumentCategoryController extends Controller
             ->performedOn($category)
             ->log('Document category created');
 
-        return redirect()->route('admin.document-categories.index')
-            ->with('success', "Category \"{$category->name}\" has been created.");
+        return redirect()->route('admin.document-categories.index');
     }
 
     public function edit(DocumentCategory $documentCategory): Response
@@ -77,8 +76,7 @@ class DocumentCategoryController extends Controller
             ->performedOn($documentCategory)
             ->log('Document category updated');
 
-        return redirect()->route('admin.document-categories.index')
-            ->with('success', "Category \"{$documentCategory->name}\" has been updated.");
+        return back();
     }
 
     public function destroy(DocumentCategory $documentCategory): RedirectResponse

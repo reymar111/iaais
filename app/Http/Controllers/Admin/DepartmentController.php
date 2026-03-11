@@ -51,8 +51,7 @@ class DepartmentController extends Controller
             ->performedOn($department)
             ->log('Department created');
 
-        return redirect()->route('admin.departments.index')
-            ->with('success', "Department \"{$department->name}\" has been created.");
+        return redirect()->route('admin.departments.index');
     }
 
     public function edit(Department $department): Response
@@ -77,8 +76,7 @@ class DepartmentController extends Controller
             ->performedOn($department)
             ->log('Department updated');
 
-        return redirect()->route('admin.departments.index')
-            ->with('success', "Department \"{$department->name}\" has been updated.");
+        return back();
     }
 
     public function destroy(Department $department): RedirectResponse
@@ -94,7 +92,6 @@ class DepartmentController extends Controller
 
         $department->delete();
 
-        return redirect()->route('admin.departments.index')
-            ->with('success', "Department \"{$department->name}\" has been deleted.");
+        return redirect()->route('admin.departments.index');
     }
 }

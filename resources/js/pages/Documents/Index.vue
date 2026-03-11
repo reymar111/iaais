@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { Link, router, usePage } from '@inertiajs/vue3';
+import { Link, router } from '@inertiajs/vue3';
 import { UploadCloud } from 'lucide-vue-next';
 import AcademicLayout from '@/layouts/AcademicLayout.vue';
 import DataTable from '@/components/DataTable.vue';
@@ -77,9 +77,6 @@ const STATUS_OPTIONS: IdLabel[] = [
 
 // ── Page meta ────────────────────────────────────────────────────────────────
 
-const page = usePage();
-const flash = page.props.flash;
-
 const pageTitle = computed(() =>
     props.userRole === 'faculty' ? 'My Documents' : 'Documents',
 );
@@ -138,20 +135,6 @@ function goToDocument(id: number) {
                         Upload Document
                     </Link>
                 </Button>
-            </div>
-
-            <!-- Flash messages -->
-            <div
-                v-if="flash?.success"
-                class="rounded-md border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800"
-            >
-                {{ flash.success }}
-            </div>
-            <div
-                v-if="flash?.error"
-                class="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
-            >
-                {{ flash.error }}
             </div>
 
             <!-- Filters -->

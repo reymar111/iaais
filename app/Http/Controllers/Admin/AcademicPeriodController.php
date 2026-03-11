@@ -39,7 +39,7 @@ class AcademicPeriodController extends Controller
             'is_active'   => ['boolean'],
         ]);
 
-        $period = DB::transaction(function () use ($data): AcademicPeriod {
+        DB::transaction(function () use ($data): void {
             if (!empty($data['is_active'])) {
                 AcademicPeriod::query()->update(['is_active' => false]);
             }
@@ -50,14 +50,9 @@ class AcademicPeriodController extends Controller
                 ->causedBy(auth()->user())
                 ->performedOn($period)
                 ->log('Academic period created');
-
-            return $period;
         });
 
-
-
-        return redirect()->route('admin.academic-periods.index')
-            ->with('success', "Academic period \"{$period->full_label}\" has been created.");
+        return redirect()->route('admin.academic-periods.index');
     }
 
     public function edit(AcademicPeriod $academicPeriod): Response
@@ -89,8 +84,7 @@ class AcademicPeriodController extends Controller
                 ->log('Academic period updated');
         });
 
-        return redirect()->route('admin.academic-periods.index')
-            ->with('success', "Academic period \"{$academicPeriod->full_label}\" has been updated.");
+        return back();
     }
 
     public function toggleActive(AcademicPeriod $academicPeriod): RedirectResponse
@@ -122,7 +116,6 @@ class AcademicPeriodController extends Controller
 
         $academicPeriod->delete();
 
-        return redirect()->route('admin.academic-periods.index')
-            ->with('success', "Academic period \"{$academicPeriod->full_label}\" has been deleted.");
+        return redirect()->route('admin.academic-periods.index');
     }
 }

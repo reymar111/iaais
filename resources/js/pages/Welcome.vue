@@ -25,14 +25,9 @@ defineProps<{
         <div class="relative hidden h-full flex-col bg-zinc-900 p-10 text-white lg:flex">
             <div class="absolute inset-0 bg-linear-to-br from-zinc-900 via-zinc-800 to-zinc-900" />
 
-            <!-- Logo + name -->
-            <div class="relative z-20 flex items-center gap-3">
-                <div class="flex size-10 items-center justify-center rounded-lg bg-white/10">
-                    <svg viewBox="0 0 24 24" class="size-6 fill-white" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-                    </svg>
-                </div>
-                <span class="text-base font-semibold tracking-tight">IAAIS</span>
+            <!-- Logo -->
+            <div class="relative z-20">
+                <img src="/logo.png" alt="SLCB Logo" class="h-16 w-auto object-contain" />
             </div>
 
             <!-- Center content -->
@@ -64,12 +59,8 @@ defineProps<{
         <div class="flex min-h-screen items-center justify-center px-6 py-12 lg:min-h-0 lg:px-8">
             <div class="w-full max-w-sm space-y-6">
                 <!-- Mobile header (shown only on small screens) -->
-                <div class="flex flex-col items-center space-y-2 text-center lg:hidden">
-                    <div class="flex size-12 items-center justify-center rounded-xl bg-zinc-900">
-                        <svg viewBox="0 0 24 24" class="size-6" xmlns="http://www.w3.org/2000/svg">
-                            <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-                        </svg>
-                    </div>
+                <div class="flex flex-col items-center space-y-3 text-center lg:hidden">
+                    <img src="/logo.png" alt="SLCB Logo" class="h-12 w-auto object-contain" />
                     <h1 class="text-xl font-bold tracking-tight">Saint Louis College of Bulanao</h1>
                     <p class="text-sm text-muted-foreground">IAAIS — Integrated Academic Affairs Information System</p>
                 </div>

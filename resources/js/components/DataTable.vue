@@ -89,8 +89,9 @@ function navigate(url: string | null) {
                             : 'border border-input hover:bg-accent disabled:opacity-40 disabled:cursor-not-allowed',
                     ]"
                     @click="navigate(link.url)"
-                    v-html="link.label"
-                />
+                >
+                    {{ link.label.replace(/<[^>]*>/g, '') }}
+                </button>
             </div>
         </div>
     </div>

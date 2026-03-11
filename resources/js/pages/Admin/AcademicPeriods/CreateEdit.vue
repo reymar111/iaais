@@ -1,19 +1,12 @@
 <script setup lang="ts">
 import { Link, useForm } from '@inertiajs/vue3';
-import AdminLayout from '@/layouts/AdminLayout.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
+import AdminLayout from '@/layouts/AdminLayout.vue';
 import admin from '@/routes/admin';
 
 interface AcademicPeriod {
@@ -76,17 +69,18 @@ function submit() {
                 </div>
 
                 <div class="grid gap-2">
-                    <Label>Semester</Label>
-                    <Select v-model="form.semester">
-                        <SelectTrigger>
-                            <SelectValue placeholder="Select semester" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem v-for="opt in semesterOptions" :key="opt.value" :value="opt.value">
-                                {{ opt.label }}
-                            </SelectItem>
-                        </SelectContent>
-                    </Select>
+                    <Label for="semester">Semester</Label>
+                    <select
+                        id="semester"
+                        v-model="form.semester"
+                        required
+                        class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+                    >
+                        <option value="" disabled>Select semester</option>
+                        <option v-for="opt in semesterOptions" :key="opt.value" :value="opt.value">
+                            {{ opt.label }}
+                        </option>
+                    </select>
                     <InputError :message="form.errors.semester" />
                 </div>
 

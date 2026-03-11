@@ -6,13 +6,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
 import admin from '@/routes/admin';
 
 interface Department {
@@ -37,13 +30,13 @@ const props = defineProps<{
 const form = useForm({
     name:          props.program?.name ?? '',
     code:          props.program?.code ?? '',
-    department_id: props.program?.department_id ? String(props.program.department_id) : '',
+    department_id: props.program?.department_id ? String(props.program.department_id) : '0',
 });
 
 function submit() {
     const payload = {
         ...form.data(),
-        department_id: form.department_id ? Number(form.department_id) : null,
+        department_id: form.department_id && form.department_id !== '0' ? Number(form.department_id) : null,
     };
 
     if (props.mode === 'edit' && props.program) {
@@ -92,17 +85,18 @@ function submit() {
                 </div>
 
                 <div class="grid gap-2">
-                    <Label>Department</Label>
-                    <Select v-model="form.department_id">
-                        <SelectTrigger>
-                            <SelectValue placeholder="Select a department" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem v-for="dept in departments" :key="dept.id" :value="String(dept.id)">
-                                {{ dept.code }} — {{ dept.name }}
-                            </SelectItem>
-                        </SelectContent>
-                    </Select>
+                    <Label for="department">Department</Label>
+                    <select
+                        id="department"
+                        v-model="form.department_id"
+                        required
+                        class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                        <option value="0" disabled>Select a department</option>
+                        <option v-for="dept in departments" :key="dept.id" :value="String(dept.id)">
+                            {{ dept.code }} — {{ dept.name }}
+                        </option>
+                    </select>
                     <InputError :message="form.errors.department_id" />
                 </div>
 

@@ -7,24 +7,18 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
 import admin from '@/routes/admin';
-
-interface Department {
-    id: number;
-    name: string;
-    code: string;
-}
 
 interface Role {
     value: string;
     label: string;
+}
+
+interface Program {
+    id: number;
+    name: string;
+    code: string;
+    department_id: number;
 }
 
 interface UserData {
@@ -32,14 +26,14 @@ interface UserData {
     name: string;
     email: string;
     role: string;
-    department_id: number | null;
+    program_id: number | null;
     is_active: boolean;
-    department: Department | null;
+    program: Program | null;
 }
 
 const props = defineProps<{
     user: UserData;
-    departments: Department[];
+    programs: Program[];
     roles: Role[];
 }>();
 
@@ -47,14 +41,14 @@ const form = useForm({
     name: props.user.name,
     email: props.user.email,
     role: props.user.role,
-    department_id: props.user.department_id ?? ('' as string | number),
+    program_id: props.user.program_id ?? ('' as string | number),
     is_active: props.user.is_active,
 });
 
 const isAdmin = computed(() => form.role === 'admin');
 
 watch(isAdmin, (val: boolean) => {
-    if (val) form.department_id = '';
+    if (val) form.program_id = '';
 });
 
 function submit() {
@@ -119,34 +113,38 @@ function submit() {
 
                     <!-- Role -->
                     <div class="flex flex-col gap-1.5">
-                        <Label>Role</Label>
-                        <Select v-model="form.role">
-                            <SelectTrigger :aria-invalid="!!form.errors.role">
-                                <SelectValue placeholder="Select a role" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem v-for="role in roles" :key="role.value" :value="role.value">
-                                    {{ role.label }}
-                                </SelectItem>
-                            </SelectContent>
-                        </Select>
+                        <Label for="role">Role</Label>
+                        <select
+                            id="role"
+                            v-model="form.role"
+                            required
+                            :aria-invalid="!!form.errors.role"
+                            class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                            <option value="">Select a role</option>
+                            <option v-for="role in roles" :key="role.value" :value="role.value">
+                                {{ role.label }}
+                            </option>
+                        </select>
                         <p v-if="form.errors.role" class="text-xs text-destructive">{{ form.errors.role }}</p>
                     </div>
 
-                    <!-- Department (hidden for admin role) -->
+                    <!-- Program (hidden for admin role) -->
                     <div v-if="!isAdmin" class="flex flex-col gap-1.5">
-                        <Label>Department</Label>
-                        <Select v-model="form.department_id">
-                            <SelectTrigger :aria-invalid="!!form.errors.department_id">
-                                <SelectValue placeholder="Select a department" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem v-for="dept in departments" :key="dept.id" :value="dept.id">
-                                    {{ dept.code }} — {{ dept.name }}
-                                </SelectItem>
-                            </SelectContent>
-                        </Select>
-                        <p v-if="form.errors.department_id" class="text-xs text-destructive">{{ form.errors.department_id }}</p>
+                        <Label for="program">Program</Label>
+                        <select
+                            id="program"
+                            v-model="form.program_id"
+                            required
+                            :aria-invalid="!!form.errors.program_id"
+                            class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                            <option value="">Select a program</option>
+                            <option v-for="prog in programs" :key="prog.id" :value="prog.id">
+                                {{ prog.code }} — {{ prog.name }}
+                            </option>
+                        </select>
+                        <p v-if="form.errors.program_id" class="text-xs text-destructive">{{ form.errors.program_id }}</p>
                     </div>
 
                     <!-- Active status toggle -->

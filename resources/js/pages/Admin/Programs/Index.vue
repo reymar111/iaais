@@ -2,17 +2,10 @@
 import { Link, router } from '@inertiajs/vue3';
 import { PlusIcon, SearchIcon } from 'lucide-vue-next';
 import { ref, watch } from 'vue';
-import AdminLayout from '@/layouts/AdminLayout.vue';
 import DataTable from '@/components/DataTable.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
+import AdminLayout from '@/layouts/AdminLayout.vue';
 import admin from '@/routes/admin';
 
 interface Department {
@@ -99,17 +92,15 @@ function confirmDelete(prog: Program) {
                     <SearchIcon class="absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
                     <Input v-model="search" placeholder="Search by name or code…" class="pl-8" />
                 </div>
-                <Select v-model="departmentId">
-                    <SelectTrigger class="w-48">
-                        <SelectValue placeholder="All Departments" />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="">All Departments</SelectItem>
-                        <SelectItem v-for="dept in departments" :key="dept.id" :value="String(dept.id)">
-                            {{ dept.code }} — {{ dept.name }}
-                        </SelectItem>
-                    </SelectContent>
-                </Select>
+                <select
+                    v-model="departmentId"
+                    class="flex h-10 w-48 rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+                >
+                    <option value="">All Departments</option>
+                    <option v-for="dept in departments" :key="dept.id" :value="String(dept.id)">
+                        {{ dept.code }} — {{ dept.name }}
+                    </option>
+                </select>
             </div>
 
             <!-- Table -->

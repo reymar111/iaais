@@ -6,6 +6,7 @@ use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreUserRequest;
 use App\Http\Requests\UpdateUserRequest;
+use App\Models\Department;
 use App\Models\Program;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -23,19 +24,19 @@ class UserController extends Controller
                   ->orWhere('email', 'like', "%{$s}%");
             }))
             ->when(request('role'), fn ($q, $r) => $q->where('role', $r))
-            ->when(request('program_id'), fn ($q, $p) => $q->where('program_id', $p))
+            ->when(request('department_id'), fn ($q, $d) => $q->whereHas('program', fn ($q) => $q->where('department_id', $d)))
             ->orderBy('name')
             ->paginate(15)
             ->withQueryString();
 
         return Inertia::render('Admin/Users/Index', [
-            'users'    => $users,
-            'programs' => Program::with('department')->orderBy('name')->get(['id', 'name', 'code', 'department_id']),
-            'roles'    => collect(UserRole::cases())->map(fn ($r) => [
+            'users'       => $users,
+            'departments' => Department::orderBy('name')->get(['id', 'name', 'code']),
+            'roles'       => collect(UserRole::cases())->map(fn ($r) => [
                 'value' => $r->value,
                 'label' => $r->label(),
             ]),
-            'filters' => request()->only(['search', 'role', 'program_id']),
+            'filters' => request()->only(['search', 'role', 'department_id']),
         ]);
     }
 
@@ -106,8 +107,7 @@ class UserController extends Controller
             ->performedOn($user)
             ->log('User account updated');
 
-        return redirect()->route('admin.users.index')
-            ->with('success', "User \"{$user->name}\" has been updated.");
+        return back();
     }
 
     public function destroy(User $user): RedirectResponse
@@ -120,7 +120,7 @@ class UserController extends Controller
             ->performedOn($user)
             ->log('User account deactivated');
 
-        return back()->with('success', "User \"{$user->name}\" has been deactivated.");
+        return redirect()->route('admin.users.index');
     }
 
     public function resetPassword(User $user): RedirectResponse
