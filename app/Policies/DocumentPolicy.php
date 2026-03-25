@@ -38,16 +38,27 @@ class DocumentPolicy
         return $user->isFaculty() || $user->isProgramChair();
     }
 
+    /**
+     * Faculty can edit their own draft documents.
+     */
     public function update(User $user, Document $document): bool
     {
-        // Not implemented in the current phase
-        return false;
+        return $user->isFaculty()
+            && $document->uploaded_by === $user->id
+            && in_array($document->status, [
+                DocumentStatus::Draft,
+                DocumentStatus::ReturnedByChair,
+            ]);
     }
 
+    /**
+     * Faculty can delete their own draft documents.
+     */
     public function delete(User $user, Document $document): bool
     {
-        // Not implemented in the current phase
-        return false;
+        return $user->isFaculty()
+            && $document->uploaded_by === $user->id
+            && $document->status === DocumentStatus::Draft;
     }
 
     // ── Workflow action policies ───────────────────────────────────────────────
@@ -73,23 +84,29 @@ class DocumentPolicy
     }
 
     /**
-     * Program Chair can return submitted documents from their program.
+     * Program Chair can return submitted or dean-returned documents from their program.
      */
     public function returnByChair(User $user, Document $document): bool
     {
         return $user->isProgramChair()
             && $document->program_id === $user->program_id
-            && $document->status === DocumentStatus::Submitted;
+            && in_array($document->status, [
+                DocumentStatus::Submitted,
+                DocumentStatus::ReturnedByDean,
+            ]);
     }
 
     /**
-     * Program Chair can transmit documents they have approved.
+     * Program Chair can transmit approved or dean-returned documents.
      */
     public function transmit(User $user, Document $document): bool
     {
         return $user->isProgramChair()
             && $document->program_id === $user->program_id
-            && $document->status === DocumentStatus::ApprovedByChair;
+            && in_array($document->status, [
+                DocumentStatus::ApprovedByChair,
+                DocumentStatus::ReturnedByDean,
+            ]);
     }
 
     /**

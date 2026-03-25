@@ -137,10 +137,6 @@ const navItems = computed((): NavItem[] => {
                         <DropdownMenuTrigger
                             class="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
                         >
-                            <div class="hidden text-right sm:grid">
-                                <span class="truncate text-sm font-medium leading-tight">{{ user?.name }}</span>
-                                <span class="truncate text-xs text-muted-foreground">{{ roleLabel }}</span>
-                            </div>
                             <UserInfo :user="user" />
                             <ChevronDown class="size-3.5 text-muted-foreground" />
                         </DropdownMenuTrigger>

@@ -51,6 +51,8 @@ Route::middleware(['auth', 'role:dean,program_chair,faculty'])
             ->name('documents.download');
         Route::get('/documents/{document}/versions/{version}/download', [DocumentController::class, 'downloadVersion'])
             ->name('documents.versions.download');
+        Route::get('/documents/{document}/versions/{version}/preview', [DocumentController::class, 'previewVersion'])
+            ->name('documents.versions.preview');
         Route::get('/documents/{document}/review', [DocumentController::class, 'review'])
             ->name('documents.review');
     });

@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { router, useForm } from '@inertiajs/vue3';
+import { Link, router, useForm } from '@inertiajs/vue3';
 import {
     ArrowLeft,
     Download,
     FileText,
+    Pencil,
     Upload,
 } from 'lucide-vue-next';
 import AcademicLayout from '@/layouts/AcademicLayout.vue';
@@ -45,9 +46,11 @@ interface DocumentVersion {
     id: number;
     version_number: number;
     file_name: string;
+    file_type: string | null;
     created_at: string;
     uploader: NamedRef | null;
     download_url: string;
+    preview_url: string;
 }
 
 interface DocumentDetail {
@@ -77,12 +80,47 @@ const props = defineProps<{
     document: DocumentDetail;
     workflowUrl: string;
     availableActions: string[];
+    editUrl: string | null;
 }>();
 
 // ── File preview helpers ───────────────────────────────────────────────────────
 
-const isPdf   = computed(() => props.document.file_type === 'application/pdf');
-const isImage = computed(() => props.document.file_type.startsWith('image/'));
+const activeVersionId = ref<number | null>(null);
+
+const activePreview = computed(() => {
+    const ver = activeVersionId.value !== null
+        ? props.document.versions.find((v: DocumentVersion) => v.id === activeVersionId.value)
+        : null;
+
+    if (ver) {
+        return {
+            url: ver.preview_url,
+            fileName: ver.file_name,
+            fileType: ver.file_type ?? '',
+            label: `v${ver.version_number} — ${ver.file_name}`,
+        };
+    }
+
+    return {
+        url: props.document.preview_url,
+        fileName: props.document.file_name,
+        fileType: props.document.file_type,
+        label: props.document.file_name,
+    };
+});
+
+const previewIsPdf   = computed(() => activePreview.value.fileType === 'application/pdf');
+const previewIsImage = computed(() => activePreview.value.fileType.startsWith('image/'));
+
+function isPreviewable(fileType: string | null): boolean {
+    if (!fileType) return false;
+    return fileType === 'application/pdf' || fileType.startsWith('image/');
+}
+
+function selectVersion(version: DocumentVersion) {
+    if (!isPreviewable(version.file_type)) return;
+    activeVersionId.value = version.id === activeVersionId.value ? null : version.id;
+}
 
 function formatBytes(bytes: number): string {
     if (bytes < 1024)       return `${bytes} B`;
@@ -181,6 +219,158 @@ function goToShow() {
                 </Button>
             </div>
 
+            <!-- ── Action panel (moved to top) ── -->
+            <Card class="border-primary/20 bg-primary/5">
+                <CardHeader class="pb-2 pt-4">
+                    <CardTitle class="text-base">Actions</CardTitle>
+                </CardHeader>
+                <CardContent class="flex flex-col gap-4">
+
+                    <!-- Submit (faculty · draft) -->
+                    <div v-if="has('submit')">
+                        <p class="mb-2 text-sm text-muted-foreground">
+                            Submit this document to your Program Chair for review.
+                        </p>
+                        <Button :disabled="simpleForm.processing" @click="perform('submit')">
+                            Submit to Program Chair
+                        </Button>
+                    </div>
+
+                    <!-- Edit document (faculty · returned_by_chair) -->
+                    <div v-if="editUrl && has('resubmit')">
+                        <p class="mb-2 text-sm text-muted-foreground">
+                            Edit the document fields and upload revised files before resubmitting.
+                        </p>
+                        <Button as-child variant="outline">
+                            <Link :href="editUrl">
+                                <Pencil class="mr-1.5 size-4" />
+                                Edit Document
+                            </Link>
+                        </Button>
+                    </div>
+
+                    <!-- Resubmit (faculty · returned) — optional new version upload -->
+                    <div v-if="has('resubmit')" class="flex flex-col gap-3">
+                        <p class="text-sm text-muted-foreground">
+                            Resubmit this document. You may optionally upload a revised file first.
+                        </p>
+
+                        <!-- File upload zone -->
+                        <div class="rounded-md border border-dashed bg-background p-4">
+                            <p class="mb-1 text-sm font-medium">New Version (optional)</p>
+                            <p class="mb-3 text-xs text-muted-foreground">
+                                Accepted: PDF, DOCX, DOC, JPG, PNG · Max 10 MB
+                            </p>
+                            <div class="flex flex-wrap items-center gap-3">
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    type="button"
+                                    @click="fileInputRef?.click()"
+                                >
+                                    <Upload class="mr-1.5 size-3.5" />
+                                    Choose File
+                                </Button>
+                                <span v-if="resubmitForm.file" class="truncate text-sm">
+                                    {{ (resubmitForm.file as File).name }}
+                                </span>
+                                <span v-else class="text-sm text-muted-foreground">No file chosen</span>
+                                <Button
+                                    v-if="resubmitForm.file"
+                                    variant="ghost"
+                                    size="sm"
+                                    @click="clearFile"
+                                >
+                                    Clear
+                                </Button>
+                            </div>
+                            <!-- Hidden native file input -->
+                            <input
+                                ref="fileInputRef"
+                                type="file"
+                                accept=".pdf,.docx,.doc,.jpg,.jpeg,.png"
+                                class="hidden"
+                                @change="onFileSelect"
+                            />
+                        </div>
+
+                        <div>
+                            <Button :disabled="resubmitForm.processing" @click="performResubmit">
+                                Resubmit
+                            </Button>
+                        </div>
+                    </div>
+
+                    <!-- Approve (program chair · submitted) -->
+                    <div v-if="has('approve')">
+                        <p class="mb-2 text-sm text-muted-foreground">
+                            Approve this document and prepare it for transmission to the Dean.
+                        </p>
+                        <Button :disabled="simpleForm.processing" @click="perform('approve')">
+                            Approve
+                        </Button>
+                    </div>
+
+                    <!-- Return by chair (program chair · submitted or returned_by_dean) -->
+                    <div v-if="has('return_by_chair')">
+                        <p class="mb-2 text-sm text-muted-foreground">
+                            {{ document.status === 'returned_by_dean'
+                                ? 'Return this document to the faculty with remarks for revision based on the Dean\'s feedback.'
+                                : 'Return this document to the faculty with remarks for revision.' }}
+                        </p>
+                        <Button
+                            variant="outline"
+                            :disabled="simpleForm.processing"
+                            @click="openReturnDialog('return_by_chair')"
+                        >
+                            Return to Faculty
+                        </Button>
+                    </div>
+
+                    <!-- Transmit (program chair · approved_by_chair or returned_by_dean) -->
+                    <div v-if="has('transmit')">
+                        <p class="mb-2 text-sm text-muted-foreground">
+                            {{ document.status === 'returned_by_dean'
+                                ? 'Re-transmit this document back to the Dean for review.'
+                                : 'Forward this approved document to the Dean for final acceptance.' }}
+                        </p>
+                        <Button :disabled="simpleForm.processing" @click="perform('transmit')">
+                            {{ document.status === 'returned_by_dean' ? 'Re-transmit to Dean' : 'Transmit to Dean' }}
+                        </Button>
+                    </div>
+
+                    <!-- Accept (dean · transmitted) -->
+                    <div v-if="has('accept')">
+                        <p class="mb-2 text-sm text-muted-foreground">
+                            Accept this document. It will be finalized and archived.
+                        </p>
+                        <Button :disabled="simpleForm.processing" @click="perform('accept')">
+                            Accept Document
+                        </Button>
+                    </div>
+
+                    <!-- Return by dean (dean · transmitted) -->
+                    <div v-if="has('return_by_dean')">
+                        <p class="mb-2 text-sm text-muted-foreground">
+                            Return this document to the Program Chair with remarks for revision.
+                        </p>
+                        <Button
+                            variant="outline"
+                            :disabled="simpleForm.processing"
+                            @click="openReturnDialog('return_by_dean')"
+                        >
+                            Return to Chair
+                        </Button>
+                    </div>
+
+                    <!-- No actions available (fallback) -->
+                    <p v-if="!availableActions.length" class="text-sm text-muted-foreground">
+                        No actions are available for this document.
+                    </p>
+
+                </CardContent>
+            </Card>
+
             <!-- Main grid -->
             <div class="grid gap-6 lg:grid-cols-3">
 
@@ -190,23 +380,33 @@ function goToShow() {
                     <!-- File preview -->
                     <Card>
                         <CardHeader class="pb-3">
-                            <CardTitle class="text-base">File Preview</CardTitle>
+                            <div class="flex items-center justify-between">
+                                <CardTitle class="text-base">File Preview</CardTitle>
+                                <p v-if="activeVersionId !== null" class="text-xs text-muted-foreground">
+                                    Viewing: {{ activePreview.label }}
+                                    <button class="ml-1 text-primary underline" @click="activeVersionId = null">
+                                        Reset
+                                    </button>
+                                </p>
+                            </div>
                         </CardHeader>
                         <CardContent>
 
                             <!-- PDF: embedded viewer -->
                             <iframe
-                                v-if="isPdf"
-                                :src="document.preview_url"
+                                v-if="previewIsPdf"
+                                :key="'pdf-' + activePreview.url"
+                                :src="activePreview.url"
                                 class="h-150 w-full rounded-md border"
-                                :title="document.file_name"
+                                :title="activePreview.fileName"
                             />
 
                             <!-- Image: inline display -->
                             <img
-                                v-else-if="isImage"
-                                :src="document.preview_url"
-                                :alt="document.file_name"
+                                v-else-if="previewIsImage"
+                                :key="'img-' + activePreview.url"
+                                :src="activePreview.url"
+                                :alt="activePreview.fileName"
                                 class="max-h-150 w-full rounded-md border object-contain"
                             />
 
@@ -217,9 +417,9 @@ function goToShow() {
                             >
                                 <FileText class="size-12 text-muted-foreground/50" />
                                 <div>
-                                    <p class="text-sm font-medium">{{ document.file_name }}</p>
+                                    <p class="text-sm font-medium">{{ activePreview.fileName }}</p>
                                     <p class="text-xs text-muted-foreground">
-                                        {{ document.file_type }} · {{ formatBytes(document.file_size) }}
+                                        {{ activePreview.fileType }} · {{ formatBytes(document.file_size) }}
                                     </p>
                                 </div>
                                 <Button as-child variant="outline" size="sm">
@@ -244,17 +444,23 @@ function goToShow() {
                                     v-for="v in document.versions"
                                     :key="v.id"
                                     class="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0"
+                                    :class="[
+                                        isPreviewable(v.file_type) ? 'cursor-pointer rounded-md px-2 -mx-2 transition-colors hover:bg-accent' : '',
+                                        activeVersionId === v.id ? 'bg-accent' : '',
+                                    ]"
+                                    @click="selectVersion(v)"
                                 >
                                     <div class="min-w-0">
                                         <p class="truncate text-sm font-medium">
                                             v{{ v.version_number }} — {{ v.file_name }}
+                                            <span v-if="isPreviewable(v.file_type)" class="ml-1 text-xs text-primary">(click to preview)</span>
                                         </p>
                                         <p class="text-xs text-muted-foreground">
                                             Uploaded by {{ v.uploader?.name ?? '—' }}
                                             · {{ v.created_at }}
                                         </p>
                                     </div>
-                                    <Button as-child variant="ghost" size="sm" class="shrink-0">
+                                    <Button as-child variant="ghost" size="sm" class="shrink-0" @click.stop>
                                         <a :href="v.download_url" download>
                                             <Download class="mr-1.5 size-3.5" />
                                             Download
@@ -352,141 +558,6 @@ function goToShow() {
 
                 </div>
             </div>
-
-            <!-- ── Action panel ── -->
-            <Card class="border-primary/20 bg-primary/5">
-                <CardHeader class="pb-2 pt-4">
-                    <CardTitle class="text-base">Actions</CardTitle>
-                </CardHeader>
-                <CardContent class="flex flex-col gap-4">
-
-                    <!-- Submit (faculty · draft) -->
-                    <div v-if="has('submit')">
-                        <p class="mb-2 text-sm text-muted-foreground">
-                            Submit this document to your Program Chair for review.
-                        </p>
-                        <Button :disabled="simpleForm.processing" @click="perform('submit')">
-                            Submit to Program Chair
-                        </Button>
-                    </div>
-
-                    <!-- Resubmit (faculty · returned) — optional new version upload -->
-                    <div v-if="has('resubmit')" class="flex flex-col gap-3">
-                        <p class="text-sm text-muted-foreground">
-                            Resubmit this document. You may optionally upload a revised file first.
-                        </p>
-
-                        <!-- File upload zone -->
-                        <div class="rounded-md border border-dashed bg-background p-4">
-                            <p class="mb-1 text-sm font-medium">New Version (optional)</p>
-                            <p class="mb-3 text-xs text-muted-foreground">
-                                Accepted: PDF, DOCX, DOC, JPG, PNG · Max 10 MB
-                            </p>
-                            <div class="flex flex-wrap items-center gap-3">
-                                <Button
-                                    variant="outline"
-                                    size="sm"
-                                    type="button"
-                                    @click="fileInputRef?.click()"
-                                >
-                                    <Upload class="mr-1.5 size-3.5" />
-                                    Choose File
-                                </Button>
-                                <span v-if="resubmitForm.file" class="truncate text-sm">
-                                    {{ (resubmitForm.file as File).name }}
-                                </span>
-                                <span v-else class="text-sm text-muted-foreground">No file chosen</span>
-                                <Button
-                                    v-if="resubmitForm.file"
-                                    variant="ghost"
-                                    size="sm"
-                                    @click="clearFile"
-                                >
-                                    Clear
-                                </Button>
-                            </div>
-                            <!-- Hidden native file input -->
-                            <input
-                                ref="fileInputRef"
-                                type="file"
-                                accept=".pdf,.docx,.doc,.jpg,.jpeg,.png"
-                                class="hidden"
-                                @change="onFileSelect"
-                            />
-                        </div>
-
-                        <div>
-                            <Button :disabled="resubmitForm.processing" @click="performResubmit">
-                                Resubmit
-                            </Button>
-                        </div>
-                    </div>
-
-                    <!-- Approve (program chair · submitted) -->
-                    <div v-if="has('approve')">
-                        <p class="mb-2 text-sm text-muted-foreground">
-                            Approve this document and prepare it for transmission to the Dean.
-                        </p>
-                        <Button :disabled="simpleForm.processing" @click="perform('approve')">
-                            Approve
-                        </Button>
-                    </div>
-
-                    <!-- Return by chair (program chair · submitted) -->
-                    <div v-if="has('return_by_chair')">
-                        <p class="mb-2 text-sm text-muted-foreground">
-                            Return this document to the faculty with remarks for revision.
-                        </p>
-                        <Button
-                            variant="outline"
-                            :disabled="simpleForm.processing"
-                            @click="openReturnDialog('return_by_chair')"
-                        >
-                            Return to Faculty
-                        </Button>
-                    </div>
-
-                    <!-- Transmit (program chair · approved_by_chair) -->
-                    <div v-if="has('transmit')">
-                        <p class="mb-2 text-sm text-muted-foreground">
-                            Forward this approved document to the Dean for final acceptance.
-                        </p>
-                        <Button :disabled="simpleForm.processing" @click="perform('transmit')">
-                            Transmit to Dean
-                        </Button>
-                    </div>
-
-                    <!-- Accept (dean · transmitted) -->
-                    <div v-if="has('accept')">
-                        <p class="mb-2 text-sm text-muted-foreground">
-                            Accept this document. It will be finalized and archived.
-                        </p>
-                        <Button :disabled="simpleForm.processing" @click="perform('accept')">
-                            Accept Document
-                        </Button>
-                    </div>
-
-                    <!-- Return by dean (dean · transmitted) -->
-                    <div v-if="has('return_by_dean')">
-                        <p class="mb-2 text-sm text-muted-foreground">
-                            Return this document to the Program Chair with remarks for revision.
-                        </p>
-                        <Button
-                            variant="outline"
-                            :disabled="simpleForm.processing"
-                            @click="openReturnDialog('return_by_dean')"
-                        >
-                            Return to Chair
-                        </Button>
-                    </div>
-
-                    <!-- No actions available (fallback, should not normally appear) -->
-                    <p v-if="!availableActions.length" class="text-sm text-muted-foreground">
-                        No actions are available for this document.
-                    </p>
-
-                </CardContent>
-            </Card>
 
         </div>
 

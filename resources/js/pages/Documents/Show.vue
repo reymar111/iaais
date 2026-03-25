@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed } from 'vue';
-import { router } from '@inertiajs/vue3';
+import { computed, ref } from 'vue';
+import { Link, router } from '@inertiajs/vue3';
 import {
     ArrowLeft,
     Download,
@@ -37,9 +37,11 @@ interface DocumentVersion {
     id: number;
     version_number: number;
     file_name: string;
+    file_type: string | null;
     created_at: string;
     uploader: NamedRef | null;
     download_url: string;
+    preview_url: string;
 }
 
 interface DocumentDetail {
@@ -69,12 +71,47 @@ const props = defineProps<{
     document: DocumentDetail;
     availableActions: string[];
     reviewUrl: string;
+    editUrl: string | null;
 }>();
 
-// ── File preview helpers ───────────────────────────────────────────────────────
+// ── Active preview state ──────────────────────────────────────────────────────
 
-const isPdf   = computed(() => props.document.file_type === 'application/pdf');
-const isImage = computed(() => props.document.file_type.startsWith('image/'));
+const activeVersionId = ref<number | null>(null);
+
+const activePreview = computed(() => {
+    const ver = activeVersionId.value !== null
+        ? props.document.versions.find(v => v.id === activeVersionId.value)
+        : null;
+
+    if (ver) {
+        return {
+            url: ver.preview_url,
+            fileName: ver.file_name,
+            fileType: ver.file_type ?? '',
+            label: `v${ver.version_number} — ${ver.file_name}`,
+        };
+    }
+
+    return {
+        url: props.document.preview_url,
+        fileName: props.document.file_name,
+        fileType: props.document.file_type,
+        label: props.document.file_name,
+    };
+});
+
+const previewIsPdf   = computed(() => activePreview.value.fileType === 'application/pdf');
+const previewIsImage = computed(() => activePreview.value.fileType.startsWith('image/'));
+
+function isPreviewable(fileType: string | null): boolean {
+    if (!fileType) return false;
+    return fileType === 'application/pdf' || fileType.startsWith('image/');
+}
+
+function selectVersion(version: DocumentVersion) {
+    if (!isPreviewable(version.file_type)) return;
+    activeVersionId.value = version.id === activeVersionId.value ? null : version.id;
+}
 
 function formatBytes(bytes: number): string {
     if (bytes < 1024)       return `${bytes} B`;
@@ -119,6 +156,18 @@ function goToReview() {
                     </p>
                 </div>
                 <div class="flex shrink-0 gap-2">
+                    <!-- Edit button — only for faculty viewing their own drafts -->
+                    <Button
+                        v-if="editUrl"
+                        as-child
+                        size="sm"
+                        variant="outline"
+                    >
+                        <Link :href="editUrl">
+                            <Pencil class="mr-1.5 size-4" />
+                            Edit Document
+                        </Link>
+                    </Button>
                     <!-- Review / take action button — only shown when actions are available -->
                     <Button
                         v-if="availableActions.length"
@@ -146,23 +195,33 @@ function goToReview() {
                     <!-- File preview -->
                     <Card>
                         <CardHeader class="pb-3">
-                            <CardTitle class="text-base">File Preview</CardTitle>
+                            <div class="flex items-center justify-between">
+                                <CardTitle class="text-base">File Preview</CardTitle>
+                                <p v-if="activeVersionId !== null" class="text-xs text-muted-foreground">
+                                    Viewing: {{ activePreview.label }}
+                                    <button class="ml-1 text-primary underline" @click="activeVersionId = null">
+                                        Reset
+                                    </button>
+                                </p>
+                            </div>
                         </CardHeader>
                         <CardContent>
 
                             <!-- PDF: embedded viewer -->
                             <iframe
-                                v-if="isPdf"
-                                :src="document.preview_url"
+                                v-if="previewIsPdf"
+                                :key="'pdf-' + activePreview.url"
+                                :src="activePreview.url"
                                 class="h-150 w-full rounded-md border"
-                                :title="document.file_name"
+                                :title="activePreview.fileName"
                             />
 
                             <!-- Image: inline display -->
                             <img
-                                v-else-if="isImage"
-                                :src="document.preview_url"
-                                :alt="document.file_name"
+                                v-else-if="previewIsImage"
+                                :key="'img-' + activePreview.url"
+                                :src="activePreview.url"
+                                :alt="activePreview.fileName"
                                 class="max-h-150 w-full rounded-md border object-contain"
                             />
 
@@ -173,9 +232,9 @@ function goToReview() {
                             >
                                 <FileText class="size-12 text-muted-foreground/50" />
                                 <div>
-                                    <p class="text-sm font-medium">{{ document.file_name }}</p>
+                                    <p class="text-sm font-medium">{{ activePreview.fileName }}</p>
                                     <p class="text-xs text-muted-foreground">
-                                        {{ document.file_type }} · {{ formatBytes(document.file_size) }}
+                                        {{ activePreview.fileType }} · {{ formatBytes(document.file_size) }}
                                     </p>
                                 </div>
                                 <Button as-child variant="outline" size="sm">
@@ -200,17 +259,23 @@ function goToReview() {
                                     v-for="v in document.versions"
                                     :key="v.id"
                                     class="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0"
+                                    :class="[
+                                        isPreviewable(v.file_type) ? 'cursor-pointer rounded-md px-2 -mx-2 transition-colors hover:bg-accent' : '',
+                                        activeVersionId === v.id ? 'bg-accent' : '',
+                                    ]"
+                                    @click="selectVersion(v)"
                                 >
                                     <div class="min-w-0">
                                         <p class="truncate text-sm font-medium">
                                             v{{ v.version_number }} — {{ v.file_name }}
+                                            <span v-if="isPreviewable(v.file_type)" class="ml-1 text-xs text-primary">(click to preview)</span>
                                         </p>
                                         <p class="text-xs text-muted-foreground">
                                             Uploaded by {{ v.uploader?.name ?? '—' }}
                                             · {{ v.created_at }}
                                         </p>
                                     </div>
-                                    <Button as-child variant="ghost" size="sm" class="shrink-0">
+                                    <Button as-child variant="ghost" size="sm" class="shrink-0" @click.stop>
                                         <a :href="v.download_url" download>
                                             <Download class="mr-1.5 size-3.5" />
                                             Download

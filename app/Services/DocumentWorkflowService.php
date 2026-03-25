@@ -74,8 +74,10 @@ class DocumentWorkflowService
      */
     public function returnByChair(Document $document, User $user, string $remarks): void
     {
-        if ($document->status !== DocumentStatus::Submitted) {
-            throw new \RuntimeException('Only submitted documents can be returned by the Chair.');
+        $allowedStatuses = [DocumentStatus::Submitted, DocumentStatus::ReturnedByDean];
+
+        if (! in_array($document->status, $allowedStatuses)) {
+            throw new \RuntimeException('Only submitted or dean-returned documents can be returned by the Chair.');
         }
 
         DB::transaction(function () use ($document, $user, $remarks): void {
@@ -103,8 +105,10 @@ class DocumentWorkflowService
      */
     public function transmit(Document $document, User $user): void
     {
-        if ($document->status !== DocumentStatus::ApprovedByChair) {
-            throw new \RuntimeException('Only approved documents can be transmitted to the Dean.');
+        $allowedStatuses = [DocumentStatus::ApprovedByChair, DocumentStatus::ReturnedByDean];
+
+        if (! in_array($document->status, $allowedStatuses)) {
+            throw new \RuntimeException('Only approved or dean-returned documents can be transmitted to the Dean.');
         }
 
         $dean = $this->requireDean();

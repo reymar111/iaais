@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\DocumentStatus;
 use App\Http\Requests\StoreDocumentRequest;
+use App\Http\Requests\UpdateDocumentRequest;
 use App\Models\AcademicPeriod;
 use App\Models\Document;
 use App\Models\Program;
@@ -179,10 +180,15 @@ class DocumentController extends Controller
         $user = request()->user();
         $this->loadDocumentRelations($document);
 
+        $canEdit = $user->isFaculty()
+            && $document->uploaded_by === $user->id
+            && in_array($document->status, [DocumentStatus::Draft, DocumentStatus::ReturnedByChair]);
+
         return Inertia::render('Documents/Show', [
             'document'         => $this->buildDocumentPayload($document),
             'availableActions' => $this->computeAvailableActions($document, $user),
             'reviewUrl'        => route('documents.review', $document),
+            'editUrl'          => $canEdit ? route('documents.edit', $document) : null,
         ]);
     }
 
@@ -191,10 +197,15 @@ class DocumentController extends Controller
         $user = request()->user();
         $this->loadDocumentRelations($document);
 
+        $canEdit = $user->isFaculty()
+            && $document->uploaded_by === $user->id
+            && in_array($document->status, [DocumentStatus::Draft, DocumentStatus::ReturnedByChair]);
+
         return Inertia::render('Documents/Review', [
             'document'         => $this->buildDocumentPayload($document),
             'availableActions' => $this->computeAvailableActions($document, $user),
             'workflowUrl'      => route('documents.workflow', $document),
+            'editUrl'          => $canEdit ? route('documents.edit', $document) : null,
         ]);
     }
 
@@ -252,11 +263,13 @@ class DocumentController extends Controller
                     'id'             => $v->id,
                     'version_number' => $v->version_number,
                     'file_name'      => $v->file_name,
+                    'file_type'      => Storage::exists($v->file_path) ? Storage::mimeType($v->file_path) : null,
                     'created_at'     => $v->created_at->format('M d, Y g:i A'),
                     'uploader'       => $v->uploader
                         ? ['id' => $v->uploader->id, 'name' => $v->uploader->name]
                         : null,
                     'download_url'   => route('documents.versions.download', [$document, $v]),
+                    'preview_url'    => route('documents.versions.preview', [$document, $v]),
                 ]),
             'workflows'       => $document->workflows()
                 ->with('actor')
@@ -300,6 +313,10 @@ class DocumentController extends Controller
             if ($document->status === DocumentStatus::ApprovedByChair) {
                 $actions[] = 'transmit';
             }
+            if ($document->status === DocumentStatus::ReturnedByDean) {
+                $actions[] = 'transmit';        // Re-transmit back to Dean
+                $actions[] = 'return_by_chair';  // Return further to Faculty
+            }
         }
 
         if ($user->isDean() && $document->status === DocumentStatus::Transmitted) {
@@ -332,18 +349,157 @@ class DocumentController extends Controller
         return response()->download(Storage::path($version->file_path), $version->file_name);
     }
 
+    public function previewVersion(Document $document, DocumentVersion $version): BinaryFileResponse
+    {
+        abort_if($version->document_id !== $document->id, 404);
+        abort_if(! Storage::exists($version->file_path), 404, 'File not found.');
+
+        return response()->file(Storage::path($version->file_path));
+    }
+
     public function edit(Document $document): Response
     {
-        return Inertia::render('Documents/Edit', ['document' => $document]);
+        $user = request()->user();
+
+        abort_unless(
+            $user->isFaculty()
+            && $document->uploaded_by === $user->id
+            && in_array($document->status, [DocumentStatus::Draft, DocumentStatus::ReturnedByChair]),
+            403,
+            'You can only edit your own draft or returned documents.',
+        );
+
+        $document->load(['versions.uploader', 'category', 'academicPeriod']);
+
+        return Inertia::render('Documents/Edit', [
+            'document' => [
+                'id'                => $document->id,
+                'title'             => $document->title,
+                'description'       => $document->description,
+                'category_id'       => $document->category_id,
+                'academic_period_id' => $document->academic_period_id,
+                'versions'          => $document->versions()
+                    ->with('uploader')
+                    ->orderBy('version_number')
+                    ->get()
+                    ->map(fn (DocumentVersion $v) => [
+                        'id'             => $v->id,
+                        'version_number' => $v->version_number,
+                        'file_name'      => $v->file_name,
+                        'created_at'     => $v->created_at->format('M d, Y g:i A'),
+                        'uploader'       => $v->uploader
+                            ? ['id' => $v->uploader->id, 'name' => $v->uploader->name]
+                            : null,
+                    ]),
+            ],
+            'categories'      => DocumentCategory::orderBy('name')->get(['id', 'name', 'slug']),
+            'academicPeriods' => AcademicPeriod::orderByDesc('school_year')
+                ->orderByDesc('id')
+                ->get()
+                ->map(fn (AcademicPeriod $p) => [
+                    'id'        => $p->id,
+                    'label'     => $p->full_label,
+                    'is_active' => $p->is_active,
+                ]),
+        ]);
     }
 
-    public function update(Document $document): never
+    public function update(UpdateDocumentRequest $request, Document $document): RedirectResponse
     {
-        abort(501, 'Not implemented yet.');
+        $user = $request->user();
+        $period = AcademicPeriod::findOrFail($request->academic_period_id);
+        $folder = "documents/{$user->program_id}/{$period->school_year}";
+
+        DB::transaction(function () use ($request, $document, $user, $folder) {
+            // Update metadata
+            $document->update([
+                'title'              => $request->title,
+                'description'        => $request->description,
+                'category_id'        => $request->category_id,
+                'academic_period_id' => $request->academic_period_id,
+            ]);
+
+            // Remove versions if requested
+            if ($request->filled('remove_versions')) {
+                $versionsToRemove = $document->versions()
+                    ->whereIn('id', $request->remove_versions)
+                    ->get();
+
+                foreach ($versionsToRemove as $version) {
+                    Storage::delete($version->file_path);
+                    $version->delete();
+                }
+            }
+
+            // Add new files
+            if ($request->hasFile('new_files')) {
+                $maxVersion = $document->versions()->max('version_number') ?? 0;
+
+                foreach ($request->file('new_files') as $index => $file) {
+                    $storedPath = $file->store($folder);
+                    $document->versions()->create([
+                        'version_number' => $maxVersion + $index + 1,
+                        'file_path'      => $storedPath,
+                        'file_name'      => $file->getClientOriginalName(),
+                        'uploaded_by'    => $user->id,
+                    ]);
+                }
+            }
+
+            // Update the document's primary file to the latest version
+            $latestVersion = $document->versions()->orderByDesc('version_number')->first();
+            if ($latestVersion) {
+                $document->update([
+                    'file_path' => $latestVersion->file_path,
+                    'file_name' => $latestVersion->file_name,
+                    'file_size' => Storage::size($latestVersion->file_path),
+                    'file_type' => Storage::mimeType($latestVersion->file_path),
+                ]);
+            }
+        });
+
+        activity()
+            ->causedBy($user)
+            ->performedOn($document)
+            ->log("Document '{$document->title}' updated");
+
+        return redirect()
+            ->route('documents.show', $document)
+            ->with('success', "\"{$document->title}\" has been updated successfully.");
     }
 
-    public function destroy(Document $document): never
+    public function destroy(Document $document): RedirectResponse
     {
-        abort(501, 'Not implemented yet.');
+        $user = request()->user();
+
+        abort_unless(
+            $user->isFaculty()
+            && $document->uploaded_by === $user->id
+            && $document->status === DocumentStatus::Draft,
+            403,
+            'You can only delete your own draft documents.',
+        );
+
+        $title = $document->title;
+
+        DB::transaction(function () use ($document) {
+            // Delete all version files from storage
+            foreach ($document->versions as $version) {
+                Storage::delete($version->file_path);
+            }
+            Storage::delete($document->file_path);
+
+            $document->versions()->delete();
+            $document->workflows()->delete();
+            $document->delete();
+        });
+
+        activity()
+            ->causedBy($user)
+            ->log("Document '{$title}' deleted");
+
+        return redirect()
+            ->route('documents.index')
+            ->with('success', "\"{$title}\" has been deleted.");
     }
 }
