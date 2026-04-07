@@ -13,10 +13,19 @@ class StoreDocumentRequest extends FormRequest
 
     public function rules(): array
     {
+        $user = $this->user();
+
+        // Dean uploading a workflow category must specify which program the document belongs to.
+        // Internal (repository) uploads and non-Dean users derive program_id from the user record.
+        $programIdRules = $user?->isDean()
+            ? ['nullable', 'exists:programs,id']
+            : ['nullable'];
+
         return [
             'title'              => ['required', 'string', 'max:255'],
             'description'        => ['nullable', 'string', 'max:2000'],
             'category_id'        => ['required', 'exists:document_categories,id'],
+            'program_id'         => $programIdRules,
             'academic_period_id' => ['required', 'exists:academic_periods,id'],
             'files'              => ['required', 'array', 'min:1'],
             'files.*'            => ['required', 'file', 'mimes:pdf,docx,jpg,jpeg,png', 'max:10240'],

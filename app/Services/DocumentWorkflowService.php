@@ -17,6 +17,10 @@ class DocumentWorkflowService
      */
     public function submit(Document $document, User $user): void
     {
+        if ($document->is_internal) {
+            throw new \RuntimeException('Internal/repository documents do not go through the approval workflow.');
+        }
+
         if ($document->status !== DocumentStatus::Draft) {
             throw new \RuntimeException('Only draft documents can be submitted.');
         }
@@ -46,6 +50,15 @@ class DocumentWorkflowService
      */
     public function approve(Document $document, User $user): void
     {
+        if ($document->is_internal) {
+            throw new \RuntimeException('Internal/repository documents do not go through the approval workflow.');
+        }
+
+        // Chair-uploaded docs go directly to the Dean — the chair-review stage is skipped
+        if ($document->uploader->isProgramChair()) {
+            throw new \RuntimeException('Documents uploaded by a Program Chair are transmitted directly to the Dean and cannot be reviewed at the chair stage.');
+        }
+
         if ($document->status !== DocumentStatus::Submitted) {
             throw new \RuntimeException('Only submitted documents can be approved.');
         }
@@ -74,6 +87,15 @@ class DocumentWorkflowService
      */
     public function returnByChair(Document $document, User $user, string $remarks): void
     {
+        if ($document->is_internal) {
+            throw new \RuntimeException('Internal/repository documents do not go through the approval workflow.');
+        }
+
+        // Chair-uploaded docs skip chair-review stage — they go directly to Dean
+        if ($document->uploader->isProgramChair()) {
+            throw new \RuntimeException('Documents uploaded by a Program Chair are transmitted directly to the Dean and cannot be reviewed at the chair stage.');
+        }
+
         $allowedStatuses = [DocumentStatus::Submitted, DocumentStatus::ReturnedByDean];
 
         if (! in_array($document->status, $allowedStatuses)) {

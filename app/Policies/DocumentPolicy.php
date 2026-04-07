@@ -15,6 +15,11 @@ class DocumentPolicy
      */
     public function view(User $user, Document $document): bool
     {
+        // Internal/repository documents are visible to Dean only
+        if ($document->is_internal) {
+            return $user->isDean();
+        }
+
         if ($user->isDean()) {
             return true;
         }
@@ -31,11 +36,20 @@ class DocumentPolicy
     }
 
     /**
-     * Faculty and Program Chair can upload documents.
+     * Faculty, Program Chair, and Dean can upload documents.
+     * Dean can upload internal (non-workflow) documents only.
      */
     public function create(User $user): bool
     {
-        return $user->isFaculty() || $user->isProgramChair();
+        return $user->isFaculty() || $user->isProgramChair() || $user->isDean();
+    }
+
+    /**
+     * Only the Dean can upload internal/repository documents.
+     */
+    public function createInternal(User $user): bool
+    {
+        return $user->isDean();
     }
 
     /**

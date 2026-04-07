@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\DocumentStatus;
+use App\Enums\UserRole;
 use App\Http\Requests\StoreDocumentRequest;
 use App\Http\Requests\UpdateDocumentRequest;
 use App\Models\AcademicPeriod;
@@ -11,6 +12,7 @@ use App\Models\Program;
 use App\Models\DocumentCategory;
 use App\Models\DocumentVersion;
 use App\Models\DocumentWorkflow;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -30,14 +32,23 @@ class DocumentController extends Controller
 
         // Role-based scoping
         if ($user->isFaculty()) {
-            $query->where('uploaded_by', $user->id);
+            // Faculty: only their own workflow (non-internal) documents
+            $query->where('uploaded_by', $user->id)->where('is_internal', false);
         } elseif ($user->isProgramChair()) {
-            $query->where(function ($q) use ($user) {
+            // Program Chair: only workflow documents from their program
+            $query->where('is_internal', false)->where(function ($q) use ($user) {
                 $q->where('program_id', $user->program_id)
                   ->orWhere('current_handler_id', $user->id);
             });
+        } else {
+            // Dean: sees all; optionally filter by type
+            $type = $request->input('type');
+            if ($type === 'internal') {
+                $query->where('is_internal', true);
+            } elseif ($type === 'workflow') {
+                $query->where('is_internal', false);
+            }
         }
-        // Dean: no constraints — sees all documents
 
         // Text search (title or description)
         if ($search = $request->string('search')->trim()->value()) {
@@ -66,6 +77,7 @@ class DocumentController extends Controller
         $documents->through(fn (Document $doc) => [
             'id'              => $doc->id,
             'title'           => $doc->title,
+            'is_internal'     => $doc->is_internal,
             'status'          => $doc->status->value,
             'status_label'    => $doc->status->label(),
             'status_color'    => $doc->status->color(),
@@ -84,10 +96,15 @@ class DocumentController extends Controller
                 : null,
         ]);
 
+        // Categories for filter dropdown — scope to what's visible in the current type view
+        $categoryQuery = DocumentCategory::orderBy('name');
+        if ($user->isFaculty() || $user->isProgramChair()) {
+            $categoryQuery->where('requires_workflow', true);
+        }
+
         return Inertia::render('Documents/Index', [
             'documents'       => $documents,
-            'categories'      => DocumentCategory::orderBy('name')
-                ->get(['id', 'name'])
+            'categories'      => $categoryQuery->get(['id', 'name'])
                 ->map(fn ($c) => ['id' => $c->id, 'label' => $c->name]),
             'academicPeriods' => AcademicPeriod::orderByDesc('school_year')
                 ->orderByDesc('id')
@@ -104,6 +121,7 @@ class DocumentController extends Controller
                 'academic_period_id' => $request->input('academic_period_id'),
                 'program_id'         => $request->input('program_id'),
                 'status'             => $request->input('status'),
+                'type'               => $request->input('type'),
             ],
             'userRole'        => $user->role->value,
         ]);
@@ -111,10 +129,18 @@ class DocumentController extends Controller
 
     public function create(): Response
     {
+        $user         = request()->user();
         $activePeriod = AcademicPeriod::where('is_active', true)->first();
 
+        // Faculty and Program Chair can only see workflow (+) categories.
+        // Dean can see all categories (both workflow and internal) to upload repository files.
+        $categoryQuery = DocumentCategory::orderBy('section')->orderBy('name');
+        if ($user->isFaculty() || $user->isProgramChair()) {
+            $categoryQuery->where('requires_workflow', true);
+        }
+
         return Inertia::render('Documents/Upload', [
-            'categories'     => DocumentCategory::orderBy('name')->get(['id', 'name', 'slug']),
+            'categories'      => $categoryQuery->get(['id', 'name', 'slug', 'section', 'requires_workflow']),
             'academicPeriods' => AcademicPeriod::orderByDesc('school_year')
                 ->orderByDesc('id')
                 ->get()
@@ -124,18 +150,57 @@ class DocumentController extends Controller
                     'is_active' => $p->is_active,
                 ]),
             'activePeriodId' => $activePeriod?->id,
+            'userRole'       => $user->role->value,
+            'programs'        => $user->isDean()
+                ? Program::orderBy('name')
+                    ->get(['id', 'name', 'code'])
+                    ->map(fn ($p) => ['id' => $p->id, 'label' => "{$p->code} — {$p->name}"])
+                : [],
         ]);
     }
 
     public function store(StoreDocumentRequest $request): RedirectResponse
     {
         $user      = $request->user();
+        $category  = DocumentCategory::findOrFail($request->category_id);
         $period    = AcademicPeriod::findOrFail($request->academic_period_id);
-        $folder    = "documents/{$user->program_id}/{$period->school_year}";
         $files     = $request->file('files');
         $fileCount = count($files);
 
-        $title = DB::transaction(function () use ($request, $user, $folder, $files): string {
+        // Determine document type and initial status
+        $isInternal       = $user->isDean() && ! $category->requires_workflow;
+        $isChairWorkflow  = $user->isProgramChair() && $category->requires_workflow;
+
+        // Resolve the program_id for this document:
+        // - Faculty / Chair: always from their own user record
+        // - Dean internal: null (no program)
+        // - Dean workflow: from the submitted program_id field
+        $resolvedProgramId = $user->isDean()
+            ? ($isInternal ? null : $request->program_id)
+            : $user->program_id;
+
+        // Storage folder: Dean internal docs use 'dean' segment (no program_id)
+        $programSegment = $resolvedProgramId ?? 'dean';
+        $folder         = "documents/{$programSegment}/{$period->school_year}";
+
+        // Dean internal: immediately accepted, no workflow
+        // Chair workflow: skip chair review, go directly to Dean as 'transmitted'
+        // Faculty workflow: starts as Draft
+        if ($isInternal) {
+            $initialStatus    = DocumentStatus::Accepted;
+            $currentHandlerId = null;
+        } elseif ($isChairWorkflow) {
+            $initialStatus    = DocumentStatus::Transmitted;
+            $currentHandlerId = User::where('role', UserRole::Dean)->value('id');
+        } else {
+            $initialStatus    = DocumentStatus::Draft;
+            $currentHandlerId = null;
+        }
+
+        $title = DB::transaction(function () use (
+            $request, $user, $category, $folder, $files,
+            $isInternal, $isChairWorkflow, $initialStatus, $currentHandlerId, $resolvedProgramId
+        ): string {
             $firstFile = $files[0];
             $firstPath = $firstFile->store($folder);
 
@@ -143,14 +208,16 @@ class DocumentController extends Controller
                 'title'              => $request->title,
                 'description'        => $request->description,
                 'category_id'        => $request->category_id,
-                'program_id'         => $user->program_id,
+                'program_id'         => $resolvedProgramId,
                 'academic_period_id' => $request->academic_period_id,
                 'file_path'          => $firstPath,
                 'file_name'          => $firstFile->getClientOriginalName(),
                 'file_size'          => $firstFile->getSize(),
                 'file_type'          => $firstFile->getMimeType(),
                 'uploaded_by'        => $user->id,
-                'status'             => DocumentStatus::Draft,
+                'status'             => $initialStatus,
+                'is_internal'        => $isInternal,
+                'current_handler_id' => $currentHandlerId,
             ]);
 
             foreach ($files as $index => $file) {
@@ -163,6 +230,17 @@ class DocumentController extends Controller
                 ]);
             }
 
+            // For Chair direct-to-Dean: create the workflow entry
+            if ($isChairWorkflow) {
+                $document->workflows()->create([
+                    'from_status' => null,
+                    'to_status'   => DocumentStatus::Transmitted,
+                    'action'      => 'transmitted',
+                    'acted_by'    => $user->id,
+                    'remarks'     => null,
+                ]);
+            }
+
             return $document->title;
         });
 
@@ -170,9 +248,15 @@ class DocumentController extends Controller
             ->causedBy($user)
             ->log("Document '{$title}' uploaded with {$fileCount} file(s)");
 
+        $successMessage = $isInternal
+            ? "\"{$title}\" has been saved to the repository."
+            : ($isChairWorkflow
+                ? "\"{$title}\" has been transmitted to the Dean."
+                : "\"{$title}\" has been uploaded successfully with {$fileCount} file(s).");
+
         return redirect()
             ->route('documents.index')
-            ->with('success', "\"{$title}\" has been uploaded successfully with {$fileCount} file(s).");
+            ->with('success', $successMessage);
     }
 
     public function show(Document $document): Response
@@ -230,6 +314,7 @@ class DocumentController extends Controller
             'id'              => $document->id,
             'title'           => $document->title,
             'description'     => $document->description,
+            'is_internal'     => $document->is_internal,
             'status'          => $document->status->value,
             'status_label'    => $document->status->label(),
             'status_color'    => $document->status->color(),
@@ -292,8 +377,13 @@ class DocumentController extends Controller
         ];
     }
 
-    private function computeAvailableActions(Document $document, \App\Models\User $user): array
+    private function computeAvailableActions(Document $document, User $user): array
     {
+        // Internal/repository documents have no workflow actions
+        if ($document->is_internal) {
+            return [];
+        }
+
         $actions = [];
 
         if ($user->isFaculty() && $document->uploaded_by === $user->id) {
@@ -392,7 +482,7 @@ class DocumentController extends Controller
                             : null,
                     ]),
             ],
-            'categories'      => DocumentCategory::orderBy('name')->get(['id', 'name', 'slug']),
+            'categories'      => DocumentCategory::where('requires_workflow', true)->orderBy('name')->get(['id', 'name', 'slug', 'section', 'requires_workflow']),
             'academicPeriods' => AcademicPeriod::orderByDesc('school_year')
                 ->orderByDesc('id')
                 ->get()

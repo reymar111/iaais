@@ -199,6 +199,13 @@ function goToIndex() {
                                 Per-department breakdown of document counts by status and category.
                             </p>
                         </div>
+                        <div>
+                            <p class="font-medium">Faculty Submission Checklist</p>
+                            <p class="text-muted-foreground">
+                                A checklist matrix showing each faculty member against every workflow document category.
+                                ✓ = accepted by Dean, ! = submitted/pending, blank = not submitted.
+                            </p>
+                        </div>
                         <p class="pt-2 text-xs text-muted-foreground">
                             Both PDF and Excel versions are generated automatically.
                         </p>

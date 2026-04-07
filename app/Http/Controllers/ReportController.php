@@ -56,6 +56,7 @@ class ReportController extends Controller
                 ['value' => 'document_summary',      'label' => 'Document Summary'],
                 ['value' => 'submission_compliance', 'label' => 'Submission Compliance'],
                 ['value' => 'department_report',     'label' => 'Department Report'],
+                ['value' => 'faculty_checklist',     'label' => 'Faculty Submission Checklist'],
             ],
         ]);
     }
@@ -132,6 +133,7 @@ class ReportController extends Controller
             'document_summary'      => 'Document Summary',
             'submission_compliance' => 'Submission Compliance',
             'department_report'     => 'Department Report',
+            'faculty_checklist'     => 'Faculty Submission Checklist',
             default                 => ucfirst(str_replace('_', ' ', $type)),
         };
     }

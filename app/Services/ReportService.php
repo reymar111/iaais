@@ -6,6 +6,7 @@ use App\Enums\DocumentStatus;
 use App\Exports\DocumentReportExport;
 use App\Models\AcademicPeriod;
 use App\Models\Document;
+use App\Models\DocumentCategory;
 use App\Models\GeneratedReport;
 use App\Models\Program;
 use App\Models\User;
@@ -25,6 +26,7 @@ class ReportService
             'document_summary'      => $this->documentSummary($filters),
             'submission_compliance' => $this->submissionCompliance($filters),
             'department_report'     => $this->departmentReport($filters),
+            'faculty_checklist'     => $this->facultyChecklist($filters),
         };
 
         // Build stable file stem (no extension)
@@ -235,6 +237,98 @@ class ReportService
         ];
     }
 
+    private function facultyChecklist(array $filters): array
+    {
+        $periodId      = $filters['academic_period_id'] ?? null;
+        $programFilter = $filters['program_id'] ?? null;
+
+        // Dynamic columns: all workflow categories ordered by section then name
+        $categories = DocumentCategory::where('requires_workflow', true)
+            ->orderBy('section')
+            ->orderBy('name')
+            ->get(['id', 'name']);
+
+        // Programs (optionally filtered)
+        $programQuery = Program::query();
+        if ($programFilter) {
+            $programQuery->where('id', $programFilter);
+        }
+        $programs = $programQuery
+            ->with(['users' => fn ($q) => $q->where('role', 'faculty')
+                ->where('is_active', true)
+                ->orderBy('name')])
+            ->get();
+
+        // Fetch non-draft, workflow documents for these categories/period
+        $docQuery = Document::query()
+            ->where('is_internal', false)
+            ->whereIn('category_id', $categories->pluck('id'))
+            ->where('status', '!=', DocumentStatus::Draft->value);
+
+        if ($periodId) {
+            $docQuery->where('academic_period_id', $periodId);
+        }
+        if ($programFilter) {
+            $docQuery->where('program_id', $programFilter);
+        }
+
+        $docs = $docQuery->get(['uploaded_by', 'category_id', 'status']);
+
+        // Status priority — used when faculty has multiple docs in one category
+        $priority = [
+            DocumentStatus::Accepted->value        => 7,
+            DocumentStatus::Transmitted->value     => 6,
+            DocumentStatus::ApprovedByChair->value => 5,
+            DocumentStatus::Submitted->value       => 4,
+            DocumentStatus::ReturnedByDean->value  => 3,
+            DocumentStatus::ReturnedByChair->value => 2,
+        ];
+
+        // Build [uploaded_by][category_id] => best status value
+        $bestStatus = [];
+        foreach ($docs as $doc) {
+            $uid  = $doc->uploaded_by;
+            $cid  = $doc->category_id;
+            $prio = $priority[$doc->status->value] ?? 0;
+
+            if (! isset($bestStatus[$uid][$cid]) || $prio > $bestStatus[$uid][$cid]['priority']) {
+                $bestStatus[$uid][$cid] = [
+                    'status'   => $doc->status->value,
+                    'priority' => $prio,
+                ];
+            }
+        }
+
+        $categoryIds = $categories->pluck('id');
+
+        $programRows = $programs->map(function (Program $program) use ($categories, $categoryIds, $bestStatus) {
+            $rows = $program->users->map(function (User $faculty) use ($categories, $categoryIds, $bestStatus) {
+                $statuses = $categoryIds->mapWithKeys(function (int $cid) use ($faculty, $bestStatus) {
+                    return [$cid => $bestStatus[$faculty->id][$cid]['status'] ?? null];
+                });
+
+                return [
+                    'faculty_name' => $faculty->name,
+                    'statuses'     => $statuses,
+                ];
+            })->values();
+
+            return [
+                'name' => $program->name,
+                'code' => $program->code,
+                'rows' => $rows,
+            ];
+        })->values();
+
+        return [
+            'report_title' => 'Faculty Submission Checklist',
+            'period_label' => $this->periodLabel($filters),
+            'generated_at' => now()->format('F d, Y g:i A'),
+            'categories'   => $categories->map(fn ($c) => ['id' => $c->id, 'name' => $c->name])->values()->toArray(),
+            'programs'     => $programRows->toArray(),
+        ];
+    }
+
     // ── Helpers ───────────────────────────────────────────────────────────────
 
     private function periodLabel(array $filters): string
@@ -251,6 +345,7 @@ class ReportService
             'document_summary'      => 'Document Summary',
             'submission_compliance' => 'Submission Compliance',
             'department_report'     => 'Program Report',
+            'faculty_checklist'     => 'Faculty Submission Checklist',
         };
 
         if (!empty($filters['academic_period_id'])) {

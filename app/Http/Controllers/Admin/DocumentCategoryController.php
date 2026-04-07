@@ -18,27 +18,35 @@ class DocumentCategoryController extends Controller
             ->when($request->input('search'), function ($q, $s) {
                 $q->where('name', 'like', "%{$s}%");
             })
+            ->when($request->input('section'), function ($q, $s) {
+                $q->where('section', $s);
+            })
+            ->orderBy('section')
             ->orderBy('name')
             ->paginate(15)
             ->withQueryString();
 
         return Inertia::render('Admin/DocumentCategories/Index', [
             'categories' => $categories,
-            'filters'    => $request->only(['search']),
+            'filters'    => $request->only(['search', 'section']),
+            'sections'   => $this->sectionOptions(),
         ]);
     }
 
     public function create(): Response
     {
         return Inertia::render('Admin/DocumentCategories/CreateEdit', [
-            'mode' => 'create',
+            'mode'     => 'create',
+            'sections' => $this->sectionOptions(),
         ]);
     }
 
     public function store(Request $request): RedirectResponse
     {
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:255', 'unique:document_categories,name'],
+            'name'              => ['required', 'string', 'max:255', 'unique:document_categories,name'],
+            'section'           => ['required', 'string', 'in:' . implode(',', array_column($this->sectionOptions(), 'value'))],
+            'requires_workflow' => ['required', 'boolean'],
         ]);
 
         $data['slug'] = Str::slug($data['name']);
@@ -58,13 +66,16 @@ class DocumentCategoryController extends Controller
         return Inertia::render('Admin/DocumentCategories/CreateEdit', [
             'mode'     => 'edit',
             'category' => $documentCategory,
+            'sections' => $this->sectionOptions(),
         ]);
     }
 
     public function update(Request $request, DocumentCategory $documentCategory): RedirectResponse
     {
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:255', "unique:document_categories,name,{$documentCategory->id}"],
+            'name'              => ['required', 'string', 'max:255', "unique:document_categories,name,{$documentCategory->id}"],
+            'section'           => ['required', 'string', 'in:' . implode(',', array_column($this->sectionOptions(), 'value'))],
+            'requires_workflow' => ['required', 'boolean'],
         ]);
 
         $data['slug'] = Str::slug($data['name']);
@@ -94,5 +105,21 @@ class DocumentCategoryController extends Controller
 
         return redirect()->route('admin.document-categories.index')
             ->with('success', "Category \"{$documentCategory->name}\" has been deleted.");
+    }
+
+    private function sectionOptions(): array
+    {
+        return [
+            ['value' => 'academic_policies',      'label' => 'I — Academic Policies & Mandates'],
+            ['value' => 'curriculum_program',      'label' => 'II — Curriculum & Program Documents'],
+            ['value' => 'faculty_records',         'label' => 'III — Faculty Records & Development Files'],
+            ['value' => 'academic_planning',       'label' => 'IV — Academic Planning & Reports'],
+            ['value' => 'student_records',         'label' => 'V — Student Academic Records'],
+            ['value' => 'qa_accreditation',        'label' => 'VI — Quality Assurance & Accreditation'],
+            ['value' => 'ched_compliance',         'label' => 'VII — CHED Compliance'],
+            ['value' => 'instructional_resources', 'label' => 'VIII — Instructional & Learning Resources'],
+            ['value' => 'admin_governance',        'label' => 'IX — Administrative & Governance Documents'],
+            ['value' => 'monitoring_tools',        'label' => 'X — Special Monitoring Tools'],
+        ];
     }
 }

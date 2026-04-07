@@ -18,7 +18,7 @@ class StoreReportRequest extends FormRequest
             'type' => [
                 'required',
                 'string',
-                Rule::in(['document_summary', 'submission_compliance', 'department_report']),
+                Rule::in(['document_summary', 'submission_compliance', 'department_report', 'faculty_checklist']),
             ],
 
             'filters'                        => ['nullable', 'array'],

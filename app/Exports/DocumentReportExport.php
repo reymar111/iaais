@@ -18,6 +18,7 @@ class DocumentReportExport implements WithMultipleSheets
             'document_summary'      => $this->documentSummarySheets(),
             'submission_compliance' => $this->complianceSheets(),
             'department_report'     => $this->departmentSheets(),
+            'faculty_checklist'     => $this->facultyChecklistSheets(),
         };
     }
 
@@ -77,6 +78,38 @@ class DocumentReportExport implements WithMultipleSheets
                 $summary,
             ),
         ];
+    }
+
+    private function facultyChecklistSheets(): array
+    {
+        $categories = $this->data['categories'];   // [['id' => N, 'name' => '...'], ...]
+        $headers    = array_merge(
+            ['Faculty Name'],
+            array_column($categories, 'name'),
+        );
+
+        $sheets = [];
+
+        foreach ($this->data['programs'] as $program) {
+            $rows = collect($program['rows'])->map(function (array $row) use ($categories) {
+                $cells = [$row['faculty_name']];
+                foreach ($categories as $cat) {
+                    $status  = $row['statuses'][$cat['id']] ?? null;
+                    $cells[] = $status === 'accepted'  ? "\u{2713}"   // ✓
+                             : ($status !== null        ? '!'
+                             :                           '');
+                }
+                return $cells;
+            });
+
+            $sheets[] = new SimpleSheet(
+                substr($program['code'], 0, 31),
+                $headers,
+                $rows,
+            );
+        }
+
+        return $sheets;
     }
 
     private function departmentSheets(): array

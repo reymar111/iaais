@@ -25,14 +25,16 @@ class Document extends Model
         'file_type',
         'uploaded_by',
         'status',
+        'is_internal',
         'current_handler_id',
     ];
 
     protected function casts(): array
     {
         return [
-            'status'    => DocumentStatus::class,
-            'file_size' => 'integer',
+            'status'      => DocumentStatus::class,
+            'file_size'   => 'integer',
+            'is_internal' => 'boolean',
         ];
     }
 
@@ -43,6 +45,16 @@ class Document extends Model
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs()
             ->useLogName('document');
+    }
+
+    public function scopeInternal($query)
+    {
+        return $query->where('is_internal', true);
+    }
+
+    public function scopeWorkflow($query)
+    {
+        return $query->where('is_internal', false);
     }
 
     // ── Relationships ──────────────────────────────────────────────────────────

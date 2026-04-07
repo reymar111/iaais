@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { Link, router } from '@inertiajs/vue3';
-import { UploadCloud } from 'lucide-vue-next';
+import { UploadCloud, FolderOpen, ArrowUpCircle } from 'lucide-vue-next';
 import AcademicLayout from '@/layouts/AcademicLayout.vue';
 import DataTable from '@/components/DataTable.vue';
 import SearchFilter from '@/components/SearchFilter.vue';
@@ -22,11 +22,13 @@ interface Filters {
     academic_period_id?: string | null;
     program_id?: string | null;
     status?: string | null;
+    type?: string | null;
 }
 
 interface DocumentRow {
     id: number;
     title: string;
+    is_internal: boolean;
     status: string;
     status_label: string;
     status_color: string;
@@ -77,16 +79,25 @@ const STATUS_OPTIONS: IdLabel[] = [
 
 // ── Page meta ────────────────────────────────────────────────────────────────
 
-const pageTitle = computed(() =>
-    props.userRole === 'faculty' ? 'My Documents' : 'Documents',
-);
+const isDean = computed(() => props.userRole === 'dean');
+const currentType = computed(() => props.filters.type ?? 'all');
+
+const pageTitle = computed(() => {
+    if (props.userRole === 'faculty') return 'My Documents';
+    if (isDean.value && currentType.value === 'internal') return 'Repository Documents';
+    if (isDean.value && currentType.value === 'workflow') return 'Workflow Documents';
+    return 'Documents';
+});
+
 const pageSubtitle = computed(() => {
-    if (props.userRole === 'faculty')      return 'Track and manage your submitted documents';
+    if (props.userRole === 'faculty')       return 'Track and manage your submitted documents';
     if (props.userRole === 'program_chair') return 'Review and manage documents from your department';
+    if (currentType.value === 'internal')   return 'Internal reference files saved by the Dean';
+    if (currentType.value === 'workflow')   return 'Documents submitted through the approval pipeline';
     return 'All documents across all departments';
 });
 
-const canUpload = computed(() => props.userRole === 'faculty');
+const canUpload = computed(() => ['faculty', 'program_chair', 'dean'].includes(props.userRole));
 
 // ── Table columns ─────────────────────────────────────────────────────────────
 
@@ -103,12 +114,25 @@ const columns = [
 // ── Filter handling ───────────────────────────────────────────────────────────
 
 function handleFilterChange(filters: Record<string, string | null | undefined>) {
-    // Strip null/empty values; remap SearchFilter's department_id → program_id
     const params: Record<string, string> = {};
     for (const [key, value] of Object.entries(filters)) {
         if (!value) continue;
         params[key === 'department_id' ? 'program_id' : key] = value;
     }
+    // Preserve the type tab when other filters change
+    if (currentType.value !== 'all') params.type = currentType.value;
+    router.get(documentRoutes.index.url(), params, { preserveState: true, replace: true });
+}
+
+function setType(type: string) {
+    const params: Record<string, string> = {};
+    // Carry over current search/filter values
+    if (props.filters.search)             params.search = props.filters.search;
+    if (props.filters.category_id)        params.category_id = props.filters.category_id;
+    if (props.filters.academic_period_id) params.academic_period_id = props.filters.academic_period_id;
+    if (props.filters.program_id)         params.program_id = props.filters.program_id;
+    if (props.filters.status)             params.status = props.filters.status;
+    if (type !== 'all')                   params.type = type;
     router.get(documentRoutes.index.url(), params, { preserveState: true, replace: true });
 }
 
@@ -132,9 +156,46 @@ function goToDocument(id: number) {
                 <Button v-if="canUpload" as-child>
                     <Link :href="documentRoutes.create.url()">
                         <UploadCloud class="mr-2 size-4" />
-                        Upload Document
+                        <template v-if="userRole === 'dean'">Save Document</template>
+                        <template v-else>Upload Document</template>
                     </Link>
                 </Button>
+            </div>
+
+            <!-- Dean tab toggle: All / Workflow / Repository -->
+            <div v-if="isDean" class="flex gap-1 rounded-lg border bg-muted/30 p-1 w-fit">
+                <button
+                    type="button"
+                    class="flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors"
+                    :class="currentType === 'all'
+                        ? 'bg-background shadow-sm text-foreground'
+                        : 'text-muted-foreground hover:text-foreground'"
+                    @click="setType('all')"
+                >
+                    All
+                </button>
+                <button
+                    type="button"
+                    class="flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors"
+                    :class="currentType === 'workflow'
+                        ? 'bg-background shadow-sm text-foreground'
+                        : 'text-muted-foreground hover:text-foreground'"
+                    @click="setType('workflow')"
+                >
+                    <ArrowUpCircle class="size-3.5" />
+                    Workflow
+                </button>
+                <button
+                    type="button"
+                    class="flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors"
+                    :class="currentType === 'internal'
+                        ? 'bg-background shadow-sm text-foreground'
+                        : 'text-muted-foreground hover:text-foreground'"
+                    @click="setType('internal')"
+                >
+                    <FolderOpen class="size-3.5" />
+                    Repository
+                </button>
             </div>
 
             <!-- Filters -->
@@ -158,7 +219,16 @@ function goToDocument(id: number) {
                     >
                         <!-- Title -->
                         <td class="px-4 py-3">
-                            <span class="font-medium">{{ doc.title }}</span>
+                            <div class="flex items-center gap-2">
+                                <span class="font-medium">{{ doc.title }}</span>
+                                <span
+                                    v-if="doc.is_internal"
+                                    class="inline-flex items-center gap-1 rounded-full bg-slate-100 px-1.5 py-0.5 text-xs text-slate-600"
+                                >
+                                    <FolderOpen class="size-3" />
+                                    Repository
+                                </span>
+                            </div>
                         </td>
 
                         <!-- Category -->
@@ -176,9 +246,16 @@ function goToDocument(id: number) {
                             {{ doc.academic_period?.label ?? '—' }}
                         </td>
 
-                        <!-- Status badge -->
+                        <!-- Status badge — show 'Repository' for internal docs -->
                         <td class="px-4 py-3">
+                            <span
+                                v-if="doc.is_internal"
+                                class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium bg-slate-100 text-slate-700"
+                            >
+                                Repository
+                            </span>
                             <StatusBadge
+                                v-else
                                 :status="doc.status"
                                 :label="doc.status_label"
                                 :color="doc.status_color"
