@@ -16,7 +16,7 @@ class DepartmentSeeder extends Seeder
             'cas'  => Department::firstOrCreate(['code' => 'CAS', 'name' => 'College of Arts and Sciences']),
             'coed' => Department::firstOrCreate(['code' => 'CED', 'name' => 'College of Education']),
             'ccje' => Department::firstOrCreate(['code' => 'CCJE', 'name' => 'College of Criminal Justice Education']),
-            'gs'   => Department::firstOrCreate(['code' => 'GS', 'name' => 'Graduate School']),
+            // 'gs'   => Department::firstOrCreate(['code' => 'GS', 'name' => 'Graduate School']),
         ];
 
 
@@ -26,11 +26,11 @@ class DepartmentSeeder extends Seeder
             ['code' => 'AB-POLSCI', 'name' => 'Bachelor of Arts in Political Science', 'dept' => 'cas'],
             ['code' => 'BSED', 'name' => 'Bachelor of Secondary Education', 'dept' => 'coed'],
             ['code' => 'BEED', 'name' => 'Bachelor of Elementary Education', 'dept' => 'coed'],
-            ['code' => 'UE', 'name' => 'Unit Earners', 'dept' => 'coed'],
+            // ['code' => 'UE', 'name' => 'Unit Earners', 'dept' => 'coed'],
             ['code' => 'BSIT', 'name' => 'Bachelor of Science in Information Technology', 'dept' => 'cics'],
             ['code' => 'BSCRIM', 'name' => 'Bachelor of Science in Criminology', 'dept' => 'ccje'],
             ['code' => 'MAED', 'name' => 'Master of Arts in Education', 'dept' => 'gs'],
-            ['code' => 'MPA', 'name' => 'Master in Public Administration', 'dept' => 'gs'],
+            // ['code' => 'MPA', 'name' => 'Master in Public Administration', 'dept' => 'gs'],
         ] as $prog) {
             Program::firstOrCreate(
                 ['name' => $prog['name']],

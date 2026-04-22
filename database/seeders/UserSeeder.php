@@ -45,11 +45,11 @@ class UserSeeder extends Seeder
             ['name' => 'AB-POLSCI Chair', 'email' => 'abpolsci_chair@slcb.edu.ph',   'program_id' => 2],
             ['name' => 'BSED Chair', 'email' => 'bsed_chair@slcb.edu.ph',   'program_id' => 3],
             ['name' => 'BEED Chair', 'email' => 'beed_chair@slcb.edu.ph',   'program_id' => 4],
-            ['name' => 'UE Chair', 'email' => 'ue_chair@slcb.edu.ph',   'program_id' => 5],
+            // ['name' => 'UE Chair', 'email' => 'ue_chair@slcb.edu.ph',   'program_id' => 5],
             ['name' => 'BSIT Chair', 'email' => 'bsit_chair@slcb.edu.ph',   'program_id' => 6],
             ['name' => 'BSCRIM Chair', 'email' => 'bscrim_chair@slcb.edu.ph',   'program_id' => 7],
-            ['name' => 'MAED Chair', 'email' => 'maed_chair@slcb.edu.ph',   'program_id' => 8],
-            ['name' => 'MPA Chair', 'email' => 'mpa_chair@slcb.edu.ph',   'program_id' => 9],
+            // ['name' => 'MAED Chair', 'email' => 'maed_chair@slcb.edu.ph',   'program_id' => 8],
+            // ['name' => 'MPA Chair', 'email' => 'mpa_chair@slcb.edu.ph',   'program_id' => 9],
         ];
 
         foreach ($chairs as $data) {
@@ -76,16 +76,16 @@ class UserSeeder extends Seeder
             ['name' => 'BSED Faculty 2', 'email' => 'bsed_faculty2@slcb.edu.ph',   'program_id' => 3],
             ['name' => 'BEED Faculty 1', 'email' => 'beed_faculty1@slcb.edu.ph',   'program_id' => 4],
             ['name' => 'BEED Faculty 2', 'email' => 'beed_faculty2@slcb.edu.ph',   'program_id' => 4],
-            ['name' => 'UE Faculty 1', 'email' => 'ue_faculty1@slcb.edu.ph',   'program_id' => 5],
-            ['name' => 'UE Faculty 2', 'email' => 'ue_faculty2@slcb.edu.ph',   'program_id' => 5],
+            // ['name' => 'UE Faculty 1', 'email' => 'ue_faculty1@slcb.edu.ph',   'program_id' => 5],
+            // ['name' => 'UE Faculty 2', 'email' => 'ue_faculty2@slcb.edu.ph',   'program_id' => 5],
             ['name' => 'BSIT Faculty 1', 'email' => 'bsit_faculty1@slcb.edu.ph',   'program_id' => 6],
             ['name' => 'BSIT Faculty 2', 'email' => 'bsit_faculty2@slcb.edu.ph',   'program_id' => 6],
             ['name' => 'BSCRIM Faculty 1', 'email' => 'bscrim_faculty1@slcb.edu.ph',   'program_id' => 7],
             ['name' => 'BSCRIM Faculty 2', 'email' => 'bscrim_faculty2@slcb.edu.ph',   'program_id' => 7],
-            ['name' => 'MAED Faculty 1', 'email' => 'maed_faculty1@slcb.edu.ph',   'program_id' => 8],
-            ['name' => 'MAED Faculty 2', 'email' => 'maed_faculty2@slcb.edu.ph',   'program_id' => 8],
-            ['name' => 'MPA Faculty 1', 'email' => 'mpa_faculty1@slcb.edu.ph',   'program_id' => 9],
-            ['name' => 'MPA Faculty 2', 'email' => 'mpa_faculty2@slcb.edu.ph',   'program_id' => 9],
+            // ['name' => 'MAED Faculty 1', 'email' => 'maed_faculty1@slcb.edu.ph',   'program_id' => 8],
+            // ['name' => 'MAED Faculty 2', 'email' => 'maed_faculty2@slcb.edu.ph',   'program_id' => 8],
+            // ['name' => 'MPA Faculty 1', 'email' => 'mpa_faculty1@slcb.edu.ph',   'program_id' => 9],
+            // ['name' => 'MPA Faculty 2', 'email' => 'mpa_faculty2@slcb.edu.ph',   'program_id' => 9],
         ];
 
         foreach ($faculty as $data) {
