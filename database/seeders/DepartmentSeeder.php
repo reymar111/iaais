@@ -29,7 +29,7 @@ class DepartmentSeeder extends Seeder
             // ['code' => 'UE', 'name' => 'Unit Earners', 'dept' => 'coed'],
             ['code' => 'BSIT', 'name' => 'Bachelor of Science in Information Technology', 'dept' => 'cics'],
             ['code' => 'BSCRIM', 'name' => 'Bachelor of Science in Criminology', 'dept' => 'ccje'],
-            ['code' => 'MAED', 'name' => 'Master of Arts in Education', 'dept' => 'gs'],
+            // ['code' => 'MAED', 'name' => 'Master of Arts in Education', 'dept' => 'gs'],
             // ['code' => 'MPA', 'name' => 'Master in Public Administration', 'dept' => 'gs'],
         ] as $prog) {
             Program::firstOrCreate(
