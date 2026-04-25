@@ -32,21 +32,42 @@ class DocumentController extends Controller
 
         // Role-based scoping
         if ($user->isFaculty()) {
-            // Faculty: only their own workflow (non-internal) documents
-            $query->where('uploaded_by', $user->id)->where('is_internal', false);
+            // Faculty: own non-internal docs (all statuses) + all repository/internal docs
+            $query->where(function ($q) use ($user) {
+                $q->where('is_internal', true)
+                  ->orWhere(function ($q2) use ($user) {
+                      $q2->where('is_internal', false)
+                         ->where('uploaded_by', $user->id);
+                  });
+            });
         } elseif ($user->isProgramChair()) {
-            // Program Chair: only workflow documents from their program
-            $query->where('is_internal', false)->where(function ($q) use ($user) {
-                $q->where('program_id', $user->program_id)
-                  ->orWhere('current_handler_id', $user->id);
+            // Program Chair: workflow docs from their program (not draft/transmitted/accepted)
+            // + all repository/internal docs
+            $chairVisible = ['submitted', 'returned_by_chair', 'approved_by_chair', 'returned_by_dean'];
+            $query->where(function ($q) use ($user, $chairVisible) {
+                $q->where('is_internal', true)
+                  ->orWhere(function ($q2) use ($user, $chairVisible) {
+                      $q2->where('is_internal', false)
+                         ->where('program_id', $user->program_id)
+                         ->whereIn('status', $chairVisible);
+                  });
             });
         } else {
-            // Dean: sees all; optionally filter by type
+            // Dean: transmitted/returned_by_dean/accepted workflow docs + all internal/repository
             $type = $request->input('type');
             if ($type === 'internal') {
                 $query->where('is_internal', true);
             } elseif ($type === 'workflow') {
-                $query->where('is_internal', false);
+                $query->where('is_internal', false)
+                      ->whereIn('status', ['transmitted', 'returned_by_dean', 'accepted']);
+            } else {
+                $query->where(function ($q) {
+                    $q->where('is_internal', true)
+                      ->orWhere(function ($q2) {
+                          $q2->where('is_internal', false)
+                             ->whereIn('status', ['transmitted', 'returned_by_dean', 'accepted']);
+                      });
+                });
             }
         }
 

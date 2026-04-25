@@ -28,7 +28,7 @@ class StoreDocumentRequest extends FormRequest
             'program_id'         => $programIdRules,
             'academic_period_id' => ['required', 'exists:academic_periods,id'],
             'files'              => ['required', 'array', 'min:1'],
-            'files.*'            => ['required', 'file', 'mimes:pdf,docx,jpg,jpeg,png', 'max:10240'],
+            'files.*'            => ['required', 'file', 'mimes:pdf,doc,docx,ppt,pptx,xls,xlsx,txt,csv,jpg,jpeg,png,gif,webp,svg,bmp,mp4,avi,mov,mkv,webm', 'max:51200'],
         ];
     }
 
@@ -38,8 +38,8 @@ class StoreDocumentRequest extends FormRequest
             'files.required'   => 'At least one file attachment is required.',
             'files.min'        => 'At least one file attachment is required.',
             'files.*.required' => 'Each attachment must have a file.',
-            'files.*.mimes'    => 'Only PDF, DOCX, JPG, and PNG files are allowed.',
-            'files.*.max'      => 'Each file must not exceed 10 MB.',
+            'files.*.mimes'    => 'Allowed types: PDF, Word, PowerPoint, Excel, images (JPG/PNG/GIF/WebP/SVG), video (MP4/AVI/MOV/MKV/WebM), TXT, CSV.',
+            'files.*.max'      => 'Each file must not exceed 50 MB.',
         ];
     }
 }

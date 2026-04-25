@@ -20,12 +20,31 @@ const localError  = ref('');
 const fileInput   = ref<HTMLInputElement | null>(null);
 
 const ALLOWED_TYPES = [
+    // Documents
     'application/pdf',
+    'application/msword',
     'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'application/vnd.ms-powerpoint',
+    'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    'application/vnd.ms-excel',
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    'text/plain',
+    'text/csv',
+    // Images
     'image/jpeg',
     'image/png',
+    'image/gif',
+    'image/webp',
+    'image/svg+xml',
+    'image/bmp',
+    // Video
+    'video/mp4',
+    'video/x-msvideo',
+    'video/quicktime',
+    'video/x-matroska',
+    'video/webm',
 ];
-const MAX_BYTES = 10 * 1024 * 1024; // 10 MB
+const MAX_BYTES = 50 * 1024 * 1024; // 50 MB
 
 function formatSize(bytes: number): string {
     if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
@@ -36,11 +55,11 @@ function formatSize(bytes: number): string {
 function validateAndEmit(file: File) {
     localError.value = '';
     if (!ALLOWED_TYPES.includes(file.type)) {
-        localError.value = 'Invalid file type. Only PDF, DOCX, JPG, and PNG are allowed.';
+        localError.value = 'Invalid file type. Allowed: PDF, Word, PowerPoint, Excel, images, video, text/CSV.';
         return;
     }
     if (file.size > MAX_BYTES) {
-        localError.value = 'File is too large. Maximum size is 10 MB.';
+        localError.value = 'File is too large. Maximum size is 50 MB.';
         return;
     }
     emit('update:modelValue', file);
@@ -104,7 +123,7 @@ const uploading    = computed(() => props.progress !== null && props.progress !=
                 ref="fileInput"
                 type="file"
                 class="sr-only"
-                accept=".pdf,.docx,.jpg,.jpeg,.png"
+                accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.csv,.jpg,.jpeg,.png,.gif,.webp,.svg,.bmp,.mp4,.avi,.mov,.mkv,.webm"
                 @change="onFileInput"
             />
             <Upload class="size-8 text-muted-foreground" />
@@ -113,7 +132,7 @@ const uploading    = computed(() => props.progress !== null && props.progress !=
                     Drop your file here, or
                     <span class="text-primary">click to browse</span>
                 </p>
-                <p class="mt-1 text-xs text-muted-foreground">PDF, DOCX, JPG, PNG · Max 10 MB</p>
+                <p class="mt-1 text-xs text-muted-foreground">PDF, Word, PowerPoint, Excel, images, video · Max 50 MB</p>
             </div>
         </div>
 

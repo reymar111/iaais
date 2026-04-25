@@ -3,7 +3,8 @@
 use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\Admin\AcademicPeriodController;
 use App\Http\Controllers\Admin\DepartmentController;
-use App\Http\Controllers\Admin\DocumentCategoryController;
+use App\Http\Controllers\AdvisoryController;
+use App\Http\Controllers\DocumentCategoryController;
 use App\Http\Controllers\Admin\ProgramController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\DashboardController;
@@ -35,13 +36,16 @@ Route::middleware(['auth', 'role:admin'])
         Route::resource('programs', ProgramController::class)->except(['show']);
         Route::resource('academic-periods', AcademicPeriodController::class)->except(['show']);
         Route::patch('/academic-periods/{academic_period}/toggle-active', [AcademicPeriodController::class, 'toggleActive'])->name('academic-periods.toggle-active');
-        Route::resource('document-categories', DocumentCategoryController::class)->except(['show']);
     });
 
 // ── Academic routes (Dean, Program Chair, Faculty) ────────────────────────────
 Route::middleware(['auth', 'role:dean,program_chair,faculty'])
     ->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+        Route::get('/advisories', [AdvisoryController::class, 'index'])->name('advisories.index');
+        Route::get('/advisories/create', [AdvisoryController::class, 'create'])->name('advisories.create');
+        Route::get('/advisories/{advisory}/edit', [AdvisoryController::class, 'edit'])->name('advisories.edit');
+        Route::get('/advisories/{advisory}', [AdvisoryController::class, 'show'])->name('advisories.show');
         Route::resource('documents', DocumentController::class);
         Route::post('/documents/{document}/workflow', [DocumentWorkflowController::class, 'action'])
             ->name('documents.workflow');
@@ -66,6 +70,11 @@ Route::middleware(['auth', 'role:dean'])
             ->name('reports.download');
         Route::get('/activity-logs', [ActivityLogController::class, 'index'])
             ->name('activity-logs.index');
+        Route::resource('document-categories', DocumentCategoryController::class)->except(['show']);
+        Route::post('/advisories', [AdvisoryController::class, 'store'])->name('advisories.store');
+        Route::put('/advisories/{advisory}', [AdvisoryController::class, 'update'])->name('advisories.update');
+        Route::patch('/advisories/{advisory}', [AdvisoryController::class, 'update']);
+        Route::delete('/advisories/{advisory}', [AdvisoryController::class, 'destroy'])->name('advisories.destroy');
     });
 
 // ── Notification routes (all authenticated users) ─────────────────────────────

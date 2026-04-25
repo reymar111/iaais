@@ -27,7 +27,7 @@ class UpdateDocumentRequest extends FormRequest
             'category_id'        => ['required', 'exists:document_categories,id'],
             'academic_period_id' => ['required', 'exists:academic_periods,id'],
             'new_files'          => ['nullable', 'array'],
-            'new_files.*'        => ['required', 'file', 'mimes:pdf,docx,jpg,jpeg,png', 'max:10240'],
+            'new_files.*'        => ['required', 'file', 'mimes:pdf,doc,docx,ppt,pptx,xls,xlsx,txt,csv,jpg,jpeg,png,gif,webp,svg,bmp,mp4,avi,mov,mkv,webm', 'max:51200'],
             'remove_versions'    => ['nullable', 'array'],
             'remove_versions.*'  => ['required', 'integer', 'exists:document_versions,id'],
         ];
@@ -36,8 +36,8 @@ class UpdateDocumentRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'new_files.*.mimes' => 'Only PDF, DOCX, JPG, and PNG files are allowed.',
-            'new_files.*.max'   => 'Each file must not exceed 10 MB.',
+            'new_files.*.mimes' => 'Allowed types: PDF, Word, PowerPoint, Excel, images (JPG/PNG/GIF/WebP/SVG), video (MP4/AVI/MOV/MKV/WebM), TXT, CSV.',
+            'new_files.*.max'   => 'Each file must not exceed 50 MB.',
         ];
     }
 }

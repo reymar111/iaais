@@ -53,7 +53,9 @@ class DocumentCategorySeeder extends Seeder
             ['name' => 'CHED Compliance (General)',         'slug' => 'ched_compliance_general',          'section' => 'ched_compliance',      'requires_workflow' => false],
 
             // ── Section VIII: Instructional & Learning Resources (mixed) ─────────
-            ['name' => 'Learning Modules / IMs',            'slug' => 'learning_modules',                 'section' => 'instructional_resources', 'requires_workflow' => true],
+            ['name' => 'Learning Modules / IMs',                        'slug' => 'learning_modules',                 'section' => 'instructional_resources', 'requires_workflow' => true],
+            ['name' => 'Library Holdings ',    'slug' => 'library_holdings',             'section' => 'instructional_resources', 'requires_workflow' => true],
+            ['name' => 'Learning Modules / IMs',    'slug' => 'learn_ims',             'section' => 'instructional_resources', 'requires_workflow' => true],
             ['name' => 'LMS Content',                       'slug' => 'lms_content',                      'section' => 'instructional_resources', 'requires_workflow' => false],
             ['name' => 'Assessment Tools (Exams, Rubrics, TDS)', 'slug' => 'assessment_tools',           'section' => 'instructional_resources', 'requires_workflow' => false],
             ['name' => 'Research Output',                   'slug' => 'research_output',                  'section' => 'instructional_resources', 'requires_workflow' => false],

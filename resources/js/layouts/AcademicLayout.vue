@@ -2,12 +2,14 @@
 import { Link, router, usePage } from '@inertiajs/vue3';
 import {
     BarChart3,
+    Bell,
     ChevronDown,
     FileText,
     History,
     LayoutGrid,
     LogOut,
     Settings,
+    Tag,
 } from 'lucide-vue-next';
 import { computed } from 'vue';
 import AppLogo from '@/components/AppLogo.vue';
@@ -38,6 +40,8 @@ import {
     SidebarTrigger,
 } from '@/components/ui/sidebar';
 import activityLogs from '@/routes/activity-logs';
+import advisories from '@/routes/advisories';
+import documentCategories from '@/routes/document-categories';
 import documents from '@/routes/documents';
 import { dashboard, logout } from '@/routes';
 import { edit } from '@/routes/profile';
@@ -64,10 +68,12 @@ const navItems = computed((): NavItem[] => {
 
     if (role === 'dean') {
         return [
-            { title: 'Dashboard',     href: dashboard.url(),              icon: LayoutGrid },
-            { title: 'Documents',     href: documents.index.url(),         icon: FileText },
-            { title: 'Reports',       href: reports.index.url(),           icon: BarChart3 },
-            { title: 'Activity Logs', href: activityLogs.index.url(),      icon: History },
+            { title: 'Dashboard',            href: dashboard.url(),                    icon: LayoutGrid },
+            { title: 'Documents',            href: documents.index.url(),               icon: FileText },
+            { title: 'Advisories',           href: advisories.index.url(),              icon: Bell },
+            { title: 'Document Categories',  href: documentCategories.index.url(),      icon: Tag },
+            { title: 'Reports',              href: reports.index.url(),                 icon: BarChart3 },
+            { title: 'Activity Logs',        href: activityLogs.index.url(),            icon: History },
         ];
     }
 
@@ -80,13 +86,15 @@ const navItems = computed((): NavItem[] => {
                 icon: FileText,
                 badge: pendingReviewCount.value > 0 ? pendingReviewCount.value : undefined,
             },
+            { title: 'Advisories', href: advisories.index.url(), icon: Bell },
         ];
     }
 
     // Faculty
     return [
-        { title: 'Dashboard',    href: dashboard.url(),       icon: LayoutGrid },
-        { title: 'My Documents', href: documents.index.url(), icon: FileText },
+        { title: 'Dashboard',    href: dashboard.url(),        icon: LayoutGrid },
+        { title: 'My Documents', href: documents.index.url(),  icon: FileText },
+        { title: 'Advisories',   href: advisories.index.url(), icon: Bell },
     ];
 });
 </script>
